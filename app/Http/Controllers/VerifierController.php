@@ -52,11 +52,11 @@ class VerifierController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
-        $report = Report::findOrFail($id);
+        $report = Report::where('status', 'pending')->findOrFail($id);
 
         $request->validate([
-            'status' => 'required|in:pending_admin_review,need_revision,rejected',
-            'revision_note' => 'required_if:status,need_revision|nullable|string',
+            'status' => 'required|in:pending_admin_review,need_revision',
+            'revision_note' => 'required_if:status,need_revision|nullable|string|max:1000',
         ]);
 
         $report->status = $request->status;

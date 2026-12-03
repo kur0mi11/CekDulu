@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Laporan')
+@section('title', 'Detail Laporan - CekDulu')
 
 @section('content')
 <div class="mb-5">
@@ -58,7 +58,8 @@
 
         <div class="col-lg-4">
             <div class="card shadow-sm">
-                <div class="card-header bg-secondary text-white">
+                <div class="card-header bg-secondary text-white d-flex align-items-center gap-2">
+                    <i class="bi bi-lock" aria-hidden="true"></i>
                     <h5 class="mb-0">Bukti Lampiran</h5>
                 </div>
                 <div class="card-body text-center">

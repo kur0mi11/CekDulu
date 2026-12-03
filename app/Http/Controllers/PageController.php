@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Report;
 use App\Support\Phone;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
@@ -27,14 +26,16 @@ class PageController extends Controller
                     ->where('reported_value', $normalized)
                     ->where('status', 'verified')
                     ->latest()
-                    ->get(['id', 'category_id', 'chronology', 'public_summary'])
+                    ->get(['id', 'category_id', 'public_summary'])
                     ->map(fn ($report) => [
                         'kategori' => $report->category->name ?? 'Tidak diketahui',
-                        'ringkasan' => $report->public_summary
-                            ?? Str::limit($report->chronology, 200),
+                        'ringkasan' => filled($report->public_summary)
+                            ? $report->public_summary
+                            : 'Ringkasan belum tersedia.',
                     ]);
             }
         }
+
         return view('welcome', compact('laporan', 'query', 'normalized', 'error'));
     }
 }

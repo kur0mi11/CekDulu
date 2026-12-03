@@ -3,9 +3,9 @@
 @section('title', 'Pemeriksaan Laporan - CekDulu')
 
 @section('content')
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-0">Pemeriksaan Laporan</h3>
+        <h3 class="fw-bold mb-1">Pemeriksaan Laporan</h3>
         <p class="text-muted small mb-0">Periksa laporan yang baru masuk dan tinjau riwayat pemeriksaan Anda.</p>
     </div>
     <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
@@ -29,114 +29,131 @@
 
         <ul class="nav nav-tabs card-header-tabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane" type="button" role="tab">
-                    Antrean Pemeriksaan <span class="badge bg-primary ms-1">{{ $antrean->count() }}</span>
+                <button class="nav-link {{ ($activeTab ?? 'antrean') === 'antrean' ? 'active' : '' }}" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane"
+                        type="button" role="tab" aria-controls="antrean-pane" aria-selected="{{ ($activeTab ?? 'antrean') === 'antrean' ? 'true' : 'false' }}">
+                    Antrean Pemeriksaan <span class="badge bg-primary ms-1">{{ $antrean->total() }}</span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane" type="button" role="tab">
-                    Riwayat Pemeriksaan <span class="badge bg-secondary ms-1">{{ $riwayat->count() }}</span>
+                <button class="nav-link {{ ($activeTab ?? 'antrean') === 'riwayat' ? 'active' : '' }}" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane"
+                        type="button" role="tab" aria-controls="riwayat-pane" aria-selected="{{ ($activeTab ?? 'antrean') === 'riwayat' ? 'true' : 'false' }}">
+                    Riwayat Pemeriksaan <span class="badge bg-secondary ms-1">{{ $riwayat->total() }}</span>
                 </button>
             </li>
         </ul>
     </div>
 
-    <div class="card-body p-0">
-        <div class="tab-content">
-
-            <div class="tab-pane fade show active" id="antrean-pane" role="tabpanel">
-                @if($antrean->isEmpty())
-                    <div class="text-center text-muted py-5">
-                        {{ request('search') ? 'Tidak ada laporan di antrean yang cocok dengan pencarian.' : 'Tidak ada laporan yang menunggu diperiksa.' }}
-                    </div>
-                @else
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-4">Waktu Masuk</th>
-                                    <th>Pelapor</th>
-                                    <th>Nomor Telepon</th>
-                                    <th>Kategori</th>
-                                    <th>Keterangan</th>
-                                    <th class="pe-4 text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($antrean as $laporan)
-                                    <tr>
-                                        <td class="ps-4 text-nowrap">{{ $laporan->created_at->format('d M Y, H:i') }} WIB</td>
-                                        <td>{{ $laporan->user->name ?? '-' }}</td>
-                                        <td class="fw-bold">{{ $laporan->reported_value }}</td>
-                                        <td>{{ $laporan->category->name ?? '-' }}</td>
-                                        <td>
-                                            @if($laporan->revision_note)
-                                                <span class="badge bg-info text-dark">Dikirim ulang setelah revisi</span>
-                                            @else
-                                                <span class="badge bg-warning text-dark">Laporan baru</span>
-                                            @endif
-                                        </td>
-                                        <td class="pe-4 text-center">
-                                            <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-primary">Periksa</a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
+    <div class="tab-content">
+        <div class="tab-pane fade {{ ($activeTab ?? 'antrean') === 'antrean' ? 'show active' : '' }}" id="antrean-pane" role="tabpanel" aria-labelledby="antrean-tab" tabindex="0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Antrean laporan menunggu pemeriksaan</caption>
+                    <thead class="table-light">
+                        <tr class="small text-nowrap">
+                            <th scope="col" class="ps-3 ps-md-4 py-3">Nomor Telepon / Dikirim</th>
+                            <th scope="col">Pelapor</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Keterangan</th>
+                            <th scope="col" class="pe-3 pe-md-4 text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($antrean as $laporan)
+                            <tr>
+                                <th scope="row" class="ps-3 ps-md-4 py-3 text-nowrap">
+                                    <div>{{ $laporan->reported_value }}</div>
+                                    <time class="small fw-normal text-muted" datetime="{{ $laporan->created_at->toIso8601String() }}">
+                                        {{ $laporan->created_at->format('d M Y, H:i') }} WIB
+                                    </time>
+                                </th>
+                                <td class="text-break">{{ $laporan->user->name ?? '-' }}</td>
+                                <td class="text-break">{{ $laporan->category->name ?? '-' }}</td>
+                                <td>
+                                    @if($laporan->revision_note)
+                                        <span class="badge bg-info text-dark">Dikirim ulang setelah revisi</span>
+                                    @else
+                                        <span class="badge bg-warning text-dark">Laporan baru</span>
+                                    @endif
+                                </td>
+                                <td class="pe-3 pe-md-4 text-end text-nowrap">
+                                    <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-primary">Periksa</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    {{ request('search') ? 'Tidak ada laporan di antrean yang cocok dengan pencarian.' : 'Tidak ada laporan yang menunggu diperiksa.' }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
+            @if($antrean->hasPages())
+                <div class="card-footer bg-white">
+                    {{ $antrean->links() }}
+                </div>
+            @endif
+        </div>
 
-            <div class="tab-pane fade" id="riwayat-pane" role="tabpanel">
-                @if($riwayat->isEmpty())
-                    <div class="text-center text-muted py-5">
-                        {{ request('search') ? 'Tidak ada riwayat yang cocok dengan pencarian.' : 'Anda belum memeriksa laporan apa pun.' }}
-                    </div>
-                @else
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-4">Terakhir Diperbarui</th>
-                                    <th>Pelapor</th>
-                                    <th>Nomor Telepon</th>
-                                    <th>Kategori</th>
-                                    <th>Status</th>
-                                    <th class="pe-4 text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($riwayat as $laporan)
-                                    <tr>
-                                        <td class="ps-4 text-nowrap">{{ $laporan->updated_at->format('d M Y, H:i') }} WIB</td>
-                                        <td>{{ $laporan->user->name ?? '-' }}</td>
-                                        <td class="fw-bold">{{ $laporan->reported_value }}</td>
-                                        <td>{{ $laporan->category->name ?? '-' }}</td>
-                                        <td>@include('partials.status-badge', ['report' => $laporan])</td>
-                                        <td class="pe-4 text-center">
-                                            <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
+        <div class="tab-pane fade {{ ($activeTab ?? 'antrean') === 'riwayat' ? 'show active' : '' }}" id="riwayat-pane" role="tabpanel" aria-labelledby="riwayat-tab" tabindex="0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Riwayat laporan yang sudah diperiksa</caption>
+                    <thead class="table-light">
+                        <tr class="small text-nowrap">
+                            <th scope="col" class="ps-3 ps-md-4 py-3">Nomor Telepon / Diperbarui</th>
+                            <th scope="col">Pelapor</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="pe-3 pe-md-4 text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($riwayat as $laporan)
+                            <tr>
+                                <th scope="row" class="ps-3 ps-md-4 py-3 text-nowrap">
+                                    <div>{{ $laporan->reported_value }}</div>
+                                    <time class="small fw-normal text-muted" datetime="{{ $laporan->updated_at->toIso8601String() }}">
+                                        {{ $laporan->updated_at->format('d M Y, H:i') }} WIB
+                                    </time>
+                                </th>
+                                <td class="text-break">{{ $laporan->user->name ?? '-' }}</td>
+                                <td class="text-break">{{ $laporan->category->name ?? '-' }}</td>
+                                <td>@include('partials.status-badge', ['report' => $laporan])</td>
+                                <td class="pe-3 pe-md-4 text-end text-nowrap">
+                                    <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    {{ request('search') ? 'Tidak ada riwayat yang cocok dengan pencarian.' : 'Anda belum memeriksa laporan apa pun.' }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-
+            @if($riwayat->hasPages())
+                <div class="card-footer bg-white">
+                    {{ $riwayat->links() }}
+                </div>
+            @endif
         </div>
     </div>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        var hash = window.location.hash;
-        if (hash) {
-            var button = document.querySelector('button[data-bs-target="' + hash + '"]');
-            if (button) {
-                new bootstrap.Tab(button).show();
-            }
-        }
-    });
-</script>
 @endsection
+
+@push('scripts')
+<script>
+    const verifierTabs = {
+        '#antrean-pane': 'antrean-tab',
+        '#riwayat-pane': 'riwayat-tab',
+    };
+    const verifierTab = document.getElementById(verifierTabs[window.location.hash]);
+    if (verifierTab && window.bootstrap) {
+        bootstrap.Tab.getOrCreateInstance(verifierTab).show();
+    }
+</script>
+@endpush

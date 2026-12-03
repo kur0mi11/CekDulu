@@ -6,7 +6,7 @@
         </div>
         @if(!empty($icon))
             <span class="text-{{ $color ?? 'primary' }} opacity-75">
-                @include('partials.icon', ['name' => $icon])
+                <i class="bi bi-{{ $icon }} fs-4" aria-hidden="true"></i>
             </span>
         @endif
     </div>

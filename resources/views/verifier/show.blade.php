@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Pemeriksaan')
+@section('title', 'Detail Pemeriksaan - CekDulu')
 
 @section('content')
 <div class="mb-5">
 
-    <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h3 class="fw-bold mb-0">Detail Pemeriksaan</h3>
             <p class="text-muted small mb-0">Periksa kronologi dan bukti, lalu tentukan tindak lanjut laporan.</p>
@@ -123,7 +123,8 @@
 
         <div class="col-lg-4">
             <div class="card shadow-sm">
-                <div class="card-header bg-secondary text-white">
+                <div class="card-header bg-secondary text-white d-flex align-items-center gap-2">
+                    <i class="bi bi-lock" aria-hidden="true"></i>
                     <h5 class="mb-0">Bukti Lampiran</h5>
                 </div>
                 <div class="card-body text-center">
@@ -148,6 +149,7 @@
     </div>
 </div>
 
+@push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var select = document.getElementById('statusSelect');
@@ -169,4 +171,5 @@
         syncNote();
     });
 </script>
+@endpush
 @endsection

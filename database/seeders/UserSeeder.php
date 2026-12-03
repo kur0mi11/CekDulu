@@ -2,33 +2,48 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Admin Utama',
-            'email' => 'admin@cekdulu.com',
-            'password' => Hash::make('password'),
-            'role_id' => 3
-        ]);
+        $roles = [
+            'Admin'    => Role::firstOrCreate(['name' => 'Admin'])->id,
+            'Verifier' => Role::firstOrCreate(['name' => 'Verifier'])->id,
+            'User'     => Role::firstOrCreate(['name' => 'User'])->id,
+        ];
 
-        User::create([
-            'name' => 'Tim Verifikasi',
-            'email' => 'verifier@cekdulu.com',
-            'password' => Hash::make('password'),
-            'role_id' => 2
-        ]);
+        $accounts = [
+            [
+                'email' => 'admin@cekdulu.com',
+                'name' => 'Admin Utama',
+                'role' => 'Admin',
+            ],
+            [
+                'email' => 'verifier@cekdulu.com',
+                'name' => 'Tim Verifikasi',
+                'role' => 'Verifier',
+            ],
+            [
+                'email' => 'user@cekdulu.com',
+                'name' => 'Masyarakat Pelapor',
+                'role' => 'User',
+            ],
+        ];
 
-        User::create([
-            'name' => 'Masyarakat Pelapor',
-            'email' => 'user@cekdulu.com',
-            'password' => Hash::make('password'),
-            'role_id' => 1
-        ]);
+        foreach ($accounts as $account) {
+            User::firstOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'password' => Hash::make('password'),
+                    'role_id' => $roles[$account['role']],
+                ]
+            );
+        }
     }
 }

@@ -20,16 +20,26 @@ class VerifierController extends Controller
             ->where('status', 'pending')
             ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
             ->oldest()
-            ->get();
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'antrean_page')
+            ->withQueryString()
+            ->fragment('antrean-pane');
 
         $riwayat = Report::with(['user', 'category'])
             ->where('verifier_id', auth()->id())
             ->where('status', '!=', 'pending')
             ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
             ->latest('updated_at')
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'riwayat_page')
+            ->withQueryString()
+            ->fragment('riwayat-pane');
 
-        return view('verifier.index', compact('antrean', 'riwayat'));
+        $activeTab = $request->has('riwayat_page') && ! $request->has('antrean_page')
+            ? 'riwayat'
+            : 'antrean';
+
+        return view('verifier.index', compact('antrean', 'riwayat', 'activeTab'));
     }
 
     public function show($id)

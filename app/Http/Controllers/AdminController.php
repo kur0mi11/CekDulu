@@ -11,19 +11,29 @@ class AdminController extends Controller
 {
     private const VISIBLE_STATUSES = ['pending_admin_review', 'verified', 'rejected'];
 
-    public function index()
+    public function index(Request $request)
     {
         $queue = Report::with(['category', 'user', 'verifier'])
             ->where('status', 'pending_admin_review')
             ->oldest()
-            ->get();
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'queue_page')
+            ->withQueryString()
+            ->fragment('antrean-pane');
 
         $history = Report::with(['category', 'admin'])
             ->whereIn('status', ['verified', 'rejected'])
             ->latest('updated_at')
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'history_page')
+            ->withQueryString()
+            ->fragment('riwayat-pane');
 
-        return view('admin.index', compact('queue', 'history'));
+        $activeTab = $request->has('history_page') && ! $request->has('queue_page')
+            ? 'riwayat'
+            : 'antrean';
+
+        return view('admin.index', compact('queue', 'history', 'activeTab'));
     }
 
     public function show($id)

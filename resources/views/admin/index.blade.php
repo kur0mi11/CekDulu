@@ -4,13 +4,13 @@
 
 @section('content')
 <div class="mb-4">
-    <h3 class="fw-bold mb-1">Moderasi Laporan</h3>
+    <h1 class="page-title mb-1">Moderasi Laporan</h1>
     <p class="text-muted small mb-0">Tetapkan keputusan akhir untuk laporan yang diteruskan Verifier.</p>
 </div>
 
 <div class="card shadow-sm mb-5">
     <div class="card-header bg-white pt-3 pb-0">
-        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+        <ul class="nav nav-tabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link {{ ($activeTab ?? 'antrean') === 'antrean' ? 'active' : '' }}" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane"
                         type="button" role="tab" aria-controls="antrean-pane" aria-selected="{{ ($activeTab ?? 'antrean') === 'antrean' ? 'true' : 'false' }}">

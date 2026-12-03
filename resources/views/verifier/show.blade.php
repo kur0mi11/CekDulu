@@ -7,7 +7,7 @@
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold mb-0">Detail Pemeriksaan</h3>
+            <h1 class="page-title mb-0">Detail Pemeriksaan</h1>
             <p class="text-muted small mb-0">Periksa kronologi dan bukti, lalu tentukan tindak lanjut laporan.</p>
         </div>
         <a href="{{ route('verifier.index') }}" class="btn btn-outline-secondary">Kembali ke Antrean</a>

@@ -5,7 +5,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1">Notifikasi</h3>
+        <h1 class="page-title mb-1">Notifikasi</h1>
         <p class="text-muted small mb-0">Pemberitahuan terkait perkembangan laporan Anda.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -51,7 +51,7 @@
                     $badgeClass = $data['badge_class'] ?? 'primary';
                     $icon = $data['icon'] ?? 'bell-fill';
                 @endphp
-                <div class="list-group-item p-3 {{ $isUnread ? 'bg-light border-start border-primary border-4' : '' }}">
+                <div class="list-group-item p-3 {{ $isUnread ? 'notification-unread' : '' }}">
                     <div class="d-flex align-items-start gap-3">
                         <div class="flex-shrink-0">
                             <span class="badge rounded-circle p-2 bg-{{ $badgeClass }}-subtle text-{{ $badgeClass }} fs-6">

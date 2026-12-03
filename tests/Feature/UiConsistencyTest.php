@@ -80,7 +80,13 @@ class UiConsistencyTest extends TestCase
             ->assertSee('bi-file-earmark-text')
             ->assertDontSee('tidak diubah');
 
-        $this->actingAs($verifier)->get(route('verifier.index'))
+        $this->actingAs($verifier)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('bi-inbox')
+            ->assertSee('bi-clock')
+            ->assertSee('bi-check-circle');
+
+        $this->get(route('verifier.index'))
             ->assertOk()
             ->assertSee('Pemeriksaan Laporan - CekDulu')
             ->assertDontSee('tidak diubah');
@@ -90,7 +96,14 @@ class UiConsistencyTest extends TestCase
             ->assertSee('Detail Pemeriksaan - CekDulu')
             ->assertSee('bi-lock');
 
-        $this->actingAs($user)->get(route('notifications.index'))
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('bi-file-earmark-text')
+            ->assertSee('bi-clock')
+            ->assertSee('bi-pencil-square')
+            ->assertSee('bi-check-circle');
+
+        $this->get(route('notifications.index'))
             ->assertOk()
             ->assertSee('Notifikasi - CekDulu')
             ->assertSee('Kembali ke Dashboard');

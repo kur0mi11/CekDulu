@@ -5,7 +5,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1">Akun Pengguna</h3>
+        <h1 class="page-title mb-1">Akun Pengguna</h1>
         <p class="text-muted small mb-0">Pelapor mendaftar sendiri. Akun Verifier dan Admin dibuat atau diatur di sini.</p>
     </div>
     <a href="{{ route('admin.users.create') }}" class="btn btn-primary">Tambah Akun</a>

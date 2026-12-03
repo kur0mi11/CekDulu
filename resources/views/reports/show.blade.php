@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0">Detail Laporan</h3>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <h1 class="page-title mb-0">Detail Laporan</h1>
         <a href="{{ route('reports.history') }}" class="btn btn-outline-secondary">Kembali ke Riwayat</a>
     </div>
 

@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('css/content.css') }}">
 
     <style>
         body { font-family: 'Poppins', sans-serif; }
@@ -65,7 +66,7 @@
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm py-2">
         <div class="container">
-            <a class="navbar-brand fw-bold me-lg-4" href="{{ url('/') }}">CekDulu</a>
+            <a class="navbar-brand fw-bold me-lg-4" href="{{ url('/') }}">CekDulu<span class="text-warning" aria-hidden="true">.</span></a>
 
             <button class="btn btn-outline-light btn-sm d-lg-none" type="button"
                     data-bs-toggle="collapse" data-bs-target="#navbarNav"
@@ -231,16 +232,16 @@
         </div>
     </nav>
 
-    <div class="container mt-4">
+    <main class="container {{ request()->routeIs('login', 'register') ? 'mt-4' : 'app-content' }}" id="main-content">
         @if(session('success'))
-            <div class="alert alert-success shadow-sm">{{ session('success') }}</div>
+            <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
         @if(session('error'))
-            <div class="alert alert-danger shadow-sm">{{ session('error') }}</div>
+            <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
         @endif
 
         @yield('content')
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.password-toggle-script')

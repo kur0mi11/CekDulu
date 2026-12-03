@@ -1,19 +1,11 @@
 @php $totalReports = array_sum($stats); @endphp
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => $totalReports, 'color' => 'primary'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Menunggu Pemeriksaan', 'value' => $stats['pending'] ?? 0, 'color' => 'warning'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Perlu Revisi', 'value' => $stats['need_revision'] ?? 0, 'color' => 'danger'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Terverifikasi', 'value' => $stats['verified'] ?? 0, 'color' => 'success'])
-    </div>
-</div>
+<dl class="stat-strip stat-strip-four mb-4">
+    @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => $totalReports, 'color' => 'primary', 'icon' => 'file-earmark-text'])
+    @include('partials.stat-card', ['label' => 'Menunggu Pemeriksaan', 'value' => $stats['pending'] ?? 0, 'color' => 'warning', 'icon' => 'clock'])
+    @include('partials.stat-card', ['label' => 'Perlu Revisi', 'value' => $stats['need_revision'] ?? 0, 'color' => 'danger', 'icon' => 'pencil-square'])
+    @include('partials.stat-card', ['label' => 'Terverifikasi', 'value' => $stats['verified'] ?? 0, 'color' => 'success', 'icon' => 'check-circle'])
+</dl>
 
 @if(($stats['need_revision'] ?? 0) > 0)
     <div class="alert alert-warning">
@@ -23,7 +15,7 @@
 @endif
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="mb-0">Laporan Terbaru</h4>
+    <h2 class="section-title mb-0">Laporan Terbaru</h2>
     @if($totalReports > 0)
         <a href="{{ route('reports.history') }}" class="btn btn-outline-primary">Lihat Semua Riwayat</a>
     @endif
@@ -37,9 +29,7 @@
             <a href="{{ route('reports.create') }}" class="btn btn-primary">Buat Laporan Pertama</a>
         </div>
     @else
-        <div class="card-body">
-            @include('partials.my-reports-table', ['reports' => $reports])
-        </div>
+        @include('partials.my-reports-table', ['reports' => $reports])
 
         @if($totalReports > $reports->count())
             <div class="card-footer bg-white text-muted small">

@@ -1,1 +1,1 @@
-<span class="badge {{ $report->status_class }}">{{ $report->status_label }}</span>
+<span class="badge report-status {{ $report->status_class }}">{{ $report->status_label }}</span>

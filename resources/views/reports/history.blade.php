@@ -5,7 +5,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1">Riwayat Laporan</h3>
+        <h1 class="page-title mb-1">Riwayat Laporan</h1>
         <p class="text-muted small mb-0">Semua laporan yang pernah Anda kirim, dari yang terbaru.</p>
     </div>
     <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
@@ -41,9 +41,7 @@
             @endif
         </div>
     @else
-        <div class="card-body">
-            @include('partials.my-reports-table', ['reports' => $reports])
-        </div>
+        @include('partials.my-reports-table', ['reports' => $reports])
 
         @if($reports->hasPages())
             <div class="card-footer bg-white">

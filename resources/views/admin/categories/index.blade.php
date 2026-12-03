@@ -5,7 +5,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1">Kategori Penipuan</h3>
+        <h1 class="page-title mb-1">Kategori Penipuan</h1>
         <p class="text-muted small mb-0">Kategori aktif tersedia saat pelapor membuat laporan baru.</p>
     </div>
     <a href="{{ route('admin.categories.create') }}" class="btn btn-primary">Tambah Kategori</a>

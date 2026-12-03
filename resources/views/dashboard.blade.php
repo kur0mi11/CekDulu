@@ -3,10 +3,10 @@
 @section('title', 'Dashboard - CekDulu')
 
 @section('content')
-<div class="mt-2 mb-4">
-    <h3 class="fw-bold mb-0">Halo, {{ Auth::user()->name }}</h3>
+<div class="mb-4">
+    <h1 class="page-title mb-0">Halo, {{ Auth::user()->name }}</h1>
     @if($role !== 'User')
-        <p class="text-muted mb-0">Anda masuk sebagai {{ $role }}.</p>
+        <p class="text-muted mt-1 mb-0">Anda masuk sebagai {{ $role }}.</p>
     @endif
 </div>
 

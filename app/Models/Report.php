@@ -21,17 +21,17 @@ class Report extends Model
         'public_summary',
     ];
 
+    public const STATUS_LABELS = [
+        'pending'              => 'Menunggu Pemeriksaan',
+        'need_revision'        => 'Perlu Revisi',
+        'pending_admin_review' => 'Menunggu Peninjauan',
+        'verified'             => 'Terverifikasi',
+        'rejected'             => 'Ditolak',
+    ];
 
     public function getStatusLabelAttribute(): string
     {
-        return match ($this->status) {
-            'pending'              => 'Menunggu Pemeriksaan',
-            'need_revision'        => 'Perlu Revisi',
-            'pending_admin_review' => 'Menunggu Peninjauan',
-            'verified'             => 'Terverifikasi',
-            'rejected'             => 'Ditolak',
-            default                => (string) $this->status,
-        };
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
     }
 
     public function getStatusClassAttribute(): string

@@ -40,6 +40,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // user workspace
     Route::middleware('role:User')->group(function () {
+        Route::get('/laporan-saya', [ReportController::class, 'history'])->name('reports.history');
         Route::get('/reports/{id}/evidence', [ReportController::class, 'evidence'])->name('reports.evidence');
         Route::resource('reports', ReportController::class)->except(['destroy']);
     });

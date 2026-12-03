@@ -83,6 +83,12 @@
                             <li class="nav-item">
                                 <a class="nav-link text-white {{ request()->routeIs('admin.users.*') ? 'fw-bold' : '' }}" href="{{ route('admin.users.index') }}">Akun Pengguna</a>
                             </li>
+                        @elseif($role === 'Admin')
+                            ... (item Antrean Moderasi, Kategori Penipuan, Akun Pengguna, tidak diubah)
+                        @elseif($role === 'User')
+                            <li class="nav-item">
+                                <a class="nav-link text-white {{ request()->routeIs('reports.history') ? 'fw-bold' : '' }}" href="{{ route('reports.history') }}">Riwayat Laporan</a>
+                            </li>
                         @endif
                     @endauth
 

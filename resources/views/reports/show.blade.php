@@ -6,7 +6,7 @@
 <div class="mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold mb-0">Detail Laporan</h3>
-        <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
+        <a href="{{ route('reports.history') }}" class="btn btn-outline-secondary">Kembali ke Riwayat</a>
     </div>
 
     <div class="row g-4">

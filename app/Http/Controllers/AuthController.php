@@ -50,11 +50,18 @@ class AuthController extends Controller
         $stats = [];
 
         if ($role === 'User') {
+            $stats = Report::where('user_id', $user->id)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
             $reports = Report::with('category')
                 ->where('user_id', $user->id)
                 ->latest()
+                ->orderByDesc('id')
+                ->take(5)
                 ->get();
-            $stats = $reports->countBy('status')->all();
         } elseif ($role === 'Verifier') {
             $stats = [
                 'pending'       => Report::where('status', 'pending')->count(),

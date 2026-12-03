@@ -21,6 +21,31 @@ class ReportController extends Controller
         return redirect()->route('dashboard');
     }
 
+    public function history(Request $request)
+    {
+        $status = $request->query('status');
+
+        if (! is_string($status) || ! array_key_exists($status, Report::STATUS_LABELS)) {
+            $status = null;
+        }
+
+        $reports = Report::with('category')
+            ->where('user_id', auth()->id())
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        $counts = Report::where('user_id', auth()->id())
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        return view('reports.history', compact('reports', 'status', 'counts'));
+    }
+
     public function create()
     {
         $categories = Category::active()->orderBy('name')->get();

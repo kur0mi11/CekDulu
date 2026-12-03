@@ -7,7 +7,7 @@
     <div class="col-lg-8">
 
         <div class="mb-4">
-            <h3 class="fw-bold mb-0">Perbaiki Laporan</h3>
+            <h1 class="page-title mb-0">Perbaiki Laporan</h1>
             <p class="text-muted small mb-0">
                 Nomor {{ $report->reported_value }}, dikirim {{ $report->created_at->format('d M Y, H:i') }} WIB
             </p>
@@ -92,7 +92,7 @@
                         @enderror
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="form-actions">
                         <a href="{{ route('reports.show', $report->id) }}" class="btn btn-outline-secondary">Batal</a>
                         <button type="submit" class="btn btn-primary">Kirim Perbaikan</button>
                     </div>

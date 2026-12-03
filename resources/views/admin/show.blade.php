@@ -5,9 +5,9 @@
 @section('content')
 <div class="mb-5">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold mb-0">Tinjau Laporan</h3>
+            <h1 class="page-title mb-0">Tinjau Laporan</h1>
             <p class="text-muted small mb-0">Periksa data dan bukti, lalu tetapkan keputusan akhir.</p>
         </div>
         <a href="{{ route('admin.index') }}" class="btn btn-outline-secondary">Kembali ke Antrean</a>

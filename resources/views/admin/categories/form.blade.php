@@ -10,7 +10,7 @@
 @section('content')
 <div class="row justify-content-center mb-5">
     <div class="col-lg-7">
-        <h3 class="fw-bold mb-3">{{ $title }}</h3>
+        <h1 class="page-title mb-3">{{ $title }}</h1>
 
         <div class="card shadow-sm">
             <div class="card-body p-4">
@@ -29,7 +29,7 @@
                         @enderror
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="form-actions">
                         <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-secondary">Batal</a>
                         <button type="submit" class="btn btn-primary">Simpan Kategori</button>
                     </div>

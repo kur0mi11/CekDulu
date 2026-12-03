@@ -1,30 +1,15 @@
-<div class="row g-3 mb-3">
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Menunggu Peninjauan', 'value' => $stats['pending_admin_review'] ?? 0, 'color' => 'danger', 'icon' => 'inbox'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Terverifikasi', 'value' => $stats['verified'] ?? 0, 'color' => 'success', 'icon' => 'check-circle'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Ditolak', 'value' => $stats['rejected'] ?? 0, 'color' => 'secondary', 'icon' => 'x-circle'])
-    </div>
-    <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => array_sum($stats), 'color' => 'primary', 'icon' => 'file-earmark-text'])
-    </div>
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        @include('partials.stat-card', ['label' => 'Di Tahap Verifier', 'value' => $stats['pending'] ?? 0, 'color' => 'warning', 'icon' => 'clock'])
-    </div>
-    <div class="col-md-6">
-        @include('partials.stat-card', ['label' => 'Menunggu Revisi Pelapor', 'value' => $stats['need_revision'] ?? 0, 'color' => 'info', 'icon' => 'clock'])
-    </div>
-</div>
+<dl class="stat-strip stat-strip-six mb-4">
+    @include('partials.stat-card', ['label' => 'Menunggu Peninjauan', 'value' => $stats['pending_admin_review'] ?? 0, 'color' => 'danger', 'icon' => 'inbox'])
+    @include('partials.stat-card', ['label' => 'Terverifikasi', 'value' => $stats['verified'] ?? 0, 'color' => 'success', 'icon' => 'check-circle'])
+    @include('partials.stat-card', ['label' => 'Ditolak', 'value' => $stats['rejected'] ?? 0, 'color' => 'secondary', 'icon' => 'x-circle'])
+    @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => array_sum($stats), 'color' => 'primary', 'icon' => 'file-earmark-text'])
+    @include('partials.stat-card', ['label' => 'Di Tahap Verifier', 'value' => $stats['pending'] ?? 0, 'color' => 'warning', 'icon' => 'clock'])
+    @include('partials.stat-card', ['label' => 'Menunggu Revisi Pelapor', 'value' => $stats['need_revision'] ?? 0, 'color' => 'info', 'icon' => 'clock'])
+</dl>
 
 <div class="card shadow-sm mb-5">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 fw-bold">Antrean Moderasi Terbaru</h5>
+        <h2 class="section-title mb-0">Antrean Moderasi Terbaru</h2>
         <a href="{{ route('admin.index') }}" class="btn btn-sm btn-outline-primary">Buka Semua Antrean</a>
     </div>
 

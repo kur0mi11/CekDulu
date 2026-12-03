@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Akun Pengguna')
+@section('title', 'Akun Pengguna - CekDulu')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

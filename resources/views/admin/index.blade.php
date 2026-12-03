@@ -12,22 +12,22 @@
     <div class="card-header bg-white pt-3 pb-0">
         <ul class="nav nav-tabs card-header-tabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane"
-                        type="button" role="tab" aria-controls="antrean-pane" aria-selected="true">
-                    Menunggu Peninjauan <span class="badge bg-primary ms-1">{{ $queue->count() }}</span>
+                <button class="nav-link {{ ($activeTab ?? 'antrean') === 'antrean' ? 'active' : '' }}" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane"
+                        type="button" role="tab" aria-controls="antrean-pane" aria-selected="{{ ($activeTab ?? 'antrean') === 'antrean' ? 'true' : 'false' }}">
+                    Menunggu Peninjauan <span class="badge bg-primary ms-1">{{ $queue->total() }}</span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane"
-                        type="button" role="tab" aria-controls="riwayat-pane" aria-selected="false">
-                    Riwayat Keputusan <span class="badge bg-secondary ms-1">{{ $history->count() }}</span>
+                <button class="nav-link {{ ($activeTab ?? 'antrean') === 'riwayat' ? 'active' : '' }}" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane"
+                        type="button" role="tab" aria-controls="riwayat-pane" aria-selected="{{ ($activeTab ?? 'antrean') === 'riwayat' ? 'true' : 'false' }}">
+                    Riwayat Keputusan <span class="badge bg-secondary ms-1">{{ $history->total() }}</span>
                 </button>
             </li>
         </ul>
     </div>
 
     <div class="tab-content">
-        <div class="tab-pane fade show active" id="antrean-pane" role="tabpanel" aria-labelledby="antrean-tab" tabindex="0">
+        <div class="tab-pane fade {{ ($activeTab ?? 'antrean') === 'antrean' ? 'show active' : '' }}" id="antrean-pane" role="tabpanel" aria-labelledby="antrean-tab" tabindex="0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <caption class="visually-hidden">Laporan yang menunggu peninjauan</caption>
@@ -64,9 +64,14 @@
                     </tbody>
                 </table>
             </div>
+            @if($queue->hasPages())
+                <div class="card-footer bg-white">
+                    {{ $queue->links() }}
+                </div>
+            @endif
         </div>
 
-        <div class="tab-pane fade" id="riwayat-pane" role="tabpanel" aria-labelledby="riwayat-tab" tabindex="0">
+        <div class="tab-pane fade {{ ($activeTab ?? 'antrean') === 'riwayat' ? 'show active' : '' }}" id="riwayat-pane" role="tabpanel" aria-labelledby="riwayat-tab" tabindex="0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <caption class="visually-hidden">Riwayat keputusan laporan</caption>
@@ -103,6 +108,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($history->hasPages())
+                <div class="card-footer bg-white">
+                    {{ $history->links() }}
+                </div>
+            @endif
         </div>
     </div>
 </div>

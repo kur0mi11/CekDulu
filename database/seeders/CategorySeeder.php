@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Category;
+use Illuminate\Database\Seeder;
 
 class CategorySeeder extends Seeder
 {
@@ -15,11 +15,11 @@ class CategorySeeder extends Seeder
             'Phishing / Link Palsu',
             'Penipuan Lowongan Kerja',
             'Pinjaman Online Ilegal',
-            'Lainnya'
+            'Lainnya',
         ];
-        
+
         foreach ($categories as $category) {
-            Category::create(['name' => $category]);
+            Category::firstOrCreate(['name' => $category]);
         }
     }
 }

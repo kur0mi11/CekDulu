@@ -9,7 +9,7 @@
         @include('partials.stat-card', ['label' => 'Ditolak', 'value' => $stats['rejected'] ?? 0, 'color' => 'secondary', 'icon' => 'x-circle'])
     </div>
     <div class="col-6 col-lg-3">
-        @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => array_sum($stats), 'color' => 'primary', 'icon' => 'file-text'])
+        @include('partials.stat-card', ['label' => 'Total Laporan', 'value' => array_sum($stats), 'color' => 'primary', 'icon' => 'file-earmark-text'])
     </div>
 </div>
 

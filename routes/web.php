@@ -42,7 +42,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::middleware('role:User')->group(function () {
         Route::get('/laporan-saya', [ReportController::class, 'history'])->name('reports.history');
         Route::get('/reports/{id}/evidence', [ReportController::class, 'evidence'])->name('reports.evidence');
-        Route::resource('reports', ReportController::class)->except(['destroy']);
+        Route::post('/reports', [ReportController::class, 'store'])
+            ->name('reports.store')
+            ->middleware('throttle:10,1');
+        Route::resource('reports', ReportController::class)->except(['store', 'destroy']);
     });
 
     // verifier workspace

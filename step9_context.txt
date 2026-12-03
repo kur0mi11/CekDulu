@@ -1,0 +1,3417 @@
+﻿===== routes/web.php =====
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\VerifierController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\UserController;
+
+// rute public
+Route::get('/', [PageController::class, 'index'])->middleware('throttle:30,1');
+
+// rute guest kalau belum login
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
+    Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+});
+
+// rute terautentikasi (wajib login)
+Route::middleware(['auth', 'nocache'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // general dashboard
+    Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
+
+    // notifikasi
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::get('/{id}/go', [NotificationController::class, 'readAndRedirect'])->name('readAndRedirect');
+        Route::post('/mark-all-as-read', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+        Route::post('/{id}/mark-as-read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
+        Route::delete('/{id}', [NotificationController::class, 'destroy'])->name('destroy');
+    });
+
+    // user workspace
+    Route::middleware('role:User')->group(function () {
+        Route::get('/laporan-saya', [ReportController::class, 'history'])->name('reports.history');
+        Route::get('/reports/{id}/evidence', [ReportController::class, 'evidence'])->name('reports.evidence');
+        Route::resource('reports', ReportController::class)->except(['destroy']);
+    });
+
+    // verifier workspace
+    Route::middleware('role:Verifier')->prefix('verifier')->name('verifier.')->group(function () {
+        Route::get('/antrean', [VerifierController::class, 'index'])->name('index');
+        Route::get('/laporan/{id}', [VerifierController::class, 'show'])->name('reports.show');
+        Route::patch('/laporan/{id}/status', [VerifierController::class, 'updateStatus'])->name('reports.update');
+
+        // rute streaming file privat
+        Route::get('/laporan/{id}/evidence', [VerifierController::class, 'showEvidence'])->name('reports.evidence');
+    });
+
+    // admin workspace
+    Route::middleware('role:Admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/antrean', [AdminController::class, 'index'])->name('index');
+
+        Route::patch('/kategori/{category}/status', [CategoryController::class, 'updateStatus'])->name('categories.status');
+        Route::resource('kategori', CategoryController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update'])
+            ->parameters(['kategori' => 'category'])
+            ->names('categories');
+        Route::resource('akun', UserController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update'])
+            ->parameters(['akun' => 'user'])
+            ->names('users');
+
+        Route::get('/laporan/{id}', [AdminController::class, 'show'])->name('reports.show');
+        Route::get('/laporan/{id}/bukti', [AdminController::class, 'evidence'])->name('reports.evidence');
+        Route::patch('/laporan/{id}/setujui', [AdminController::class, 'approve'])->name('reports.approve');
+        Route::patch('/laporan/{id}/tolak', [AdminController::class, 'reject'])->name('reports.reject');
+    });
+});
+
+===== config/app.php =====
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application Name
+    |--------------------------------------------------------------------------
+    |
+    | This value is the name of your application, which will be used when the
+    | framework needs to place the application's name in a notification or
+    | other UI elements where an application name needs to be displayed.
+    |
+    */
+
+    'name' => env('APP_NAME', 'Laravel'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application Environment
+    |--------------------------------------------------------------------------
+    |
+    | This value determines the "environment" your application is currently
+    | running in. This may determine how you prefer to configure various
+    | services the application utilizes. Set this in your ".env" file.
+    |
+    */
+
+    'env' => env('APP_ENV', 'production'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application Debug Mode
+    |--------------------------------------------------------------------------
+    |
+    | When your application is in debug mode, detailed error messages with
+    | stack traces will be shown on every error that occurs within your
+    | application. If disabled, a simple generic error page is shown.
+    |
+    */
+
+    'debug' => (bool) env('APP_DEBUG', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application URL
+    |--------------------------------------------------------------------------
+    |
+    | This URL is used by the console to properly generate URLs when using
+    | the Artisan command line tool. You should set this to the root of
+    | the application so that it's available within Artisan commands.
+    |
+    */
+
+    'url' => env('APP_URL', 'http://localhost'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Here you may specify the default timezone for your application, which
+    | will be used by the PHP date and date-time functions. The timezone
+    | is set to "UTC" by default as it is suitable for most use cases.
+    |
+    */
+
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application Locale Configuration
+    |--------------------------------------------------------------------------
+    |
+    | The application locale determines the default locale that will be used
+    | by Laravel's translation / localization methods. This option can be
+    | set to any locale for which you plan to have translation strings.
+    |
+    */
+
+    'locale' => env('APP_LOCALE', 'en'),
+
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+
+    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Encryption Key
+    |--------------------------------------------------------------------------
+    |
+    | This key is utilized by Laravel's encryption services and should be set
+    | to a random, 32 character string to ensure that all encrypted values
+    | are secure. You should do this prior to deploying the application.
+    |
+    */
+
+    'cipher' => 'AES-256-CBC',
+
+    'key' => env('APP_KEY'),
+
+    'previous_keys' => [
+        ...array_filter(
+            explode(',', (string) env('APP_PREVIOUS_KEYS', ''))
+        ),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Maintenance Mode Driver
+    |--------------------------------------------------------------------------
+    |
+    | These configuration options determine the driver used to determine and
+    | manage Laravel's "maintenance mode" status. The "cache" driver will
+    | allow maintenance mode to be controlled across multiple machines.
+    |
+    | Supported drivers: "file", "cache", "array"
+    |
+    */
+
+    'maintenance' => [
+        'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
+        'store' => env('APP_MAINTENANCE_STORE', 'database'),
+    ],
+
+];
+
+
+===== .env.example =====
+APP_NAME=Laravel
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=en_US
+
+APP_MAINTENANCE_DRIVER=file
+# APP_MAINTENANCE_STORE=database
+
+# PHP_CLI_SERVER_WORKERS=4
+
+BCRYPT_ROUNDS=12
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_DEPRECATIONS_CHANNEL=null
+LOG_LEVEL=debug
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=cekdulu_db
+DB_USERNAME=postgres
+DB_PASSWORD=
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_PATH=/
+SESSION_DOMAIN=null
+
+BROADCAST_CONNECTION=log
+FILESYSTEM_DISK=local
+QUEUE_CONNECTION=database
+
+CACHE_STORE=database
+# CACHE_PREFIX=
+
+MEMCACHED_HOST=127.0.0.1
+
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+MAIL_MAILER=log
+MAIL_SCHEME=null
+MAIL_HOST=127.0.0.1
+MAIL_PORT=2525
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_FROM_ADDRESS="hello@example.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=
+AWS_USE_PATH_STYLE_ENDPOINT=false
+
+VITE_APP_NAME="${APP_NAME}"
+
+
+===== phpunit.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_URL" value=""/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>
+
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\AdminController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Report;
+use App\Notifications\ReportStatusChanged;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class AdminController extends Controller
+{
+    private const VISIBLE_STATUSES = ['pending_admin_review', 'verified', 'rejected'];
+
+    public function index()
+    {
+        $queue = Report::with(['category', 'user', 'verifier'])
+            ->where('status', 'pending_admin_review')
+            ->oldest()
+            ->get();
+
+        $history = Report::with(['category', 'admin'])
+            ->whereIn('status', ['verified', 'rejected'])
+            ->latest('updated_at')
+            ->get();
+
+        return view('admin.index', compact('queue', 'history'));
+    }
+
+    public function show($id)
+    {
+        $report = Report::with(['user', 'category', 'verifier', 'admin'])
+            ->whereIn('status', self::VISIBLE_STATUSES)
+            ->findOrFail($id);
+
+        return view('admin.show', compact('report'));
+    }
+
+    public function evidence($id)
+    {
+        $report = Report::whereIn('status', self::VISIBLE_STATUSES)->findOrFail($id);
+
+        abort_unless(
+            $report->evidence_file && Storage::disk('local')->exists($report->evidence_file),
+            404,
+            'File bukti tidak ditemukan di server.'
+        );
+
+        return Storage::disk('local')->response($report->evidence_file);
+    }
+
+    public function approve(Request $request, $id)
+    {
+        $report = Report::where('status', 'pending_admin_review')->findOrFail($id);
+
+        $validated = $request->validate([
+            'public_summary' => 'required|string|min:20|max:500',
+        ], [
+            'public_summary.required' => 'Ringkasan untuk publik wajib diisi.',
+            'public_summary.min'      => 'Ringkasan minimal 20 karakter.',
+            'public_summary.max'      => 'Ringkasan maksimal 500 karakter.',
+        ]);
+
+        $report->update([
+            'status'         => 'verified',
+            'admin_id'       => auth()->id(),
+            'public_summary' => $validated['public_summary'],
+            'revision_note'  => null,
+        ]);
+
+        $report->user?->notify(new ReportStatusChanged($report, 'verified'));
+
+        return redirect()
+            ->route('admin.index')
+            ->with('success', 'Laporan untuk nomor ' . $report->reported_value . ' disetujui dan kini tampil di pencarian publik.');
+    }
+
+    public function reject(Request $request, $id)
+    {
+        $report = Report::where('status', 'pending_admin_review')->findOrFail($id);
+
+        $validated = $request->validate([
+            'rejection_reason' => 'required|string|min:10|max:1000',
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan wajib diisi.',
+            'rejection_reason.min'      => 'Alasan penolakan minimal 10 karakter.',
+            'rejection_reason.max'      => 'Alasan penolakan maksimal 1000 karakter.',
+        ]);
+
+        $report->update([
+            'status'         => 'rejected',
+            'admin_id'       => auth()->id(),
+            'revision_note'  => $validated['rejection_reason'],
+            'public_summary' => null,
+        ]);
+
+        $report->user?->notify(new ReportStatusChanged($report, 'rejected', $validated['rejection_reason']));
+
+        return redirect()
+            ->route('admin.index')
+            ->with('success', 'Laporan untuk nomor ' . $report->reported_value . ' ditolak dan tidak dipublikasikan.');
+    }
+}
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\AuthController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Report;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class AuthController extends Controller
+{
+    public function showLoginForm()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required'],
+        ]);
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+            return redirect()->intended('dashboard');
+        }
+
+        return back()
+            ->withErrors(['email' => 'Email atau password yang Anda masukkan salah.'])
+            ->onlyInput('email');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
+    }
+
+    public function dashboard()
+    {
+        $user = auth()->user();
+        $role = $user->role?->name;
+
+        $reports = collect();
+        $queue = collect();
+        $stats = [];
+
+        if ($role === 'User') {
+            $stats = Report::where('user_id', $user->id)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
+            $reports = Report::with('category')
+                ->where('user_id', $user->id)
+                ->latest()
+                ->orderByDesc('id')
+                ->take(5)
+                ->get();
+        } elseif ($role === 'Verifier') {
+            $stats = [
+                'pending'       => Report::where('status', 'pending')->count(),
+                'need_revision' => Report::where('status', 'need_revision')->count(),
+                'done'          => Report::where('verifier_id', $user->id)
+                                        ->where('status', '!=', 'pending')
+                                        ->count(),
+            ];
+        } elseif ($role === 'Admin') {
+            $stats = Report::selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
+            $queue = Report::with('category')
+                ->where('status', 'pending_admin_review')
+                ->oldest()
+                ->take(5)
+                ->get();
+        }
+
+        return view('dashboard', compact('role', 'stats', 'reports', 'queue'));
+    }
+
+    public function showRegistrationForm()
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $roleId = Role::where('name', 'User')->value('id');
+
+        if (!$roleId) {
+            abort(500, 'Role User belum tersedia. Jalankan: php artisan db:seed --class=RoleSeeder');
+        }
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => $request->password, // di-hash otomatis oleh cast 'hashed' di model User
+            'role_id' => $roleId,
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard')->with('success', 'Registrasi berhasil! Selamat datang di CekDulu.');
+    }
+}
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\CategoryController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class CategoryController extends Controller
+{
+    public function index(): View
+    {
+        $categories = Category::withCount('reports')->orderBy('name')->get();
+
+        return view('admin.categories.index', compact('categories'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.categories.form', ['category' => new Category]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->saveName($request, new Category);
+
+        return to_route('admin.categories.index')->with('success', 'Kategori berhasil ditambahkan.');
+    }
+
+    public function edit(Category $category): View
+    {
+        return view('admin.categories.form', compact('category'));
+    }
+
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $this->saveName($request, $category);
+
+        return to_route('admin.categories.index')->with('success', 'Kategori berhasil diperbarui.');
+    }
+
+    public function updateStatus(Request $request, Category $category): RedirectResponse
+    {
+        $validated = $request->validate(['is_active' => ['required', 'boolean']]);
+        $category->update($validated);
+
+        $message = $category->is_active
+            ? 'Kategori berhasil diaktifkan.'
+            : 'Kategori berhasil dinonaktifkan.';
+
+        return to_route('admin.categories.index')->with('success', $message);
+    }
+
+    private function saveName(Request $request, Category $category): void
+    {
+        $duplicateMessage = 'Nama kategori sudah digunakan.';
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique(Category::class, 'name')->ignore($category->getKey())],
+        ], ['name.unique' => $duplicateMessage], ['name' => 'nama kategori']);
+
+        try {
+            $category->fill($validated)->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => $duplicateMessage]);
+        }
+    }
+}
+
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\Controller.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+abstract class Controller
+{
+    //
+}
+
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\NotificationController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class NotificationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = auth()->user();
+        $filter = $request->query('filter');
+
+        $query = $user->notifications();
+
+        if ($filter === 'unread') {
+            $query->whereNull('read_at');
+        }
+
+        $notifications = $query->latest()->paginate(15)->withQueryString();
+        $unreadCount = $user->unreadNotifications()->count();
+        $totalCount = $user->notifications()->count();
+
+        return view('notifications.index', compact('notifications', 'unreadCount', 'totalCount', 'filter'));
+    }
+
+    public function readAndRedirect(string $id)
+    {
+        $notification = auth()->user()->notifications()->findOrFail($id);
+
+        if (is_null($notification->read_at)) {
+            $notification->markAsRead();
+        }
+
+        $targetUrl = $notification->data['url'] ?? route('dashboard');
+
+        return redirect($targetUrl);
+    }
+
+    public function markAsRead(string $id)
+    {
+        $notification = auth()->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+
+        return back()->with('success', 'Notifikasi telah ditandai sudah dibaca.');
+    }
+
+    public function markAllAsRead()
+    {
+        auth()->user()->unreadNotifications->markAsRead();
+
+        return back()->with('success', 'Semua notifikasi telah ditandai sudah dibaca.');
+    }
+
+    public function destroy(string $id)
+    {
+        $notification = auth()->user()->notifications()->findOrFail($id);
+        $notification->delete();
+
+        return back()->with('success', 'Notifikasi berhasil dihapus.');
+    }
+}
+
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\PageController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Report;
+use App\Support\Phone;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class PageController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query      = trim((string) $request->input('nomor', ''));
+        $normalized = null;
+        $error      = null;
+        $laporan    = collect();
+
+        if ($query !== '') {
+            $normalized = Phone::normalize($query);
+
+            if ($normalized === null) {
+                $error = 'Format nomor tidak valid. Masukkan nomor seluler Indonesia, contoh 081234567890 atau +6281234567890.';
+            } else {
+                $laporan = Report::with('category:id,name')
+                    ->where('reported_type', 'phone')
+                    ->where('reported_value', $normalized)
+                    ->where('status', 'verified')
+                    ->latest()
+                    ->get(['id', 'category_id', 'chronology', 'public_summary'])
+                    ->map(fn ($report) => [
+                        'kategori' => $report->category->name ?? 'Tidak diketahui',
+                        'ringkasan' => $report->public_summary
+                            ?? Str::limit($report->chronology, 200),
+                    ]);
+            }
+        }
+        return view('welcome', compact('laporan', 'query', 'normalized', 'error'));
+    }
+}
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\ReportController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Report;
+use App\Models\User;
+use App\Notifications\ReportSubmittedNotification;
+use App\Rules\PhoneNumber;
+use App\Support\Phone;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class ReportController extends Controller
+{
+    public function index()
+    {
+        return redirect()->route('dashboard');
+    }
+
+    public function history(Request $request)
+    {
+        $status = $request->query('status');
+
+        if (! is_string($status) || ! array_key_exists($status, Report::STATUS_LABELS)) {
+            $status = null;
+        }
+
+        $reports = Report::with('category')
+            ->where('user_id', auth()->id())
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        $counts = Report::where('user_id', auth()->id())
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        return view('reports.history', compact('reports', 'status', 'counts'));
+    }
+
+    public function create()
+    {
+        $categories = Category::active()->orderBy('name')->get();
+
+        return view('reports.create', compact('categories'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate($this->rules(evidenceRequired: true), $this->messages());
+
+        $path = $request->file('evidence_file')->store('evidences', 'local');
+
+        $report = Report::create([
+            'user_id'        => auth()->id(),
+            'category_id'    => $validated['category_id'],
+            'reported_type'  => 'phone',
+            'reported_value' => Phone::normalize($validated['reported_value']),
+            'chronology'     => $validated['chronology'],
+            'evidence_file'  => $path,
+            'status'         => 'pending',
+        ]);
+
+        $verifiers = User::whereHas('role', fn($q) => $q->where('name', 'Verifier'))->get();
+        if ($verifiers->isNotEmpty()) {
+            Notification::send($verifiers, new ReportSubmittedNotification($report, false));
+        }
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Laporan berhasil dikirim dan menunggu pemeriksaan.');
+    }
+
+    public function show(string $id)
+    {
+        $report = $this->ownedReport($id, ['category']);
+
+        return view('reports.show', compact('report'));
+    }
+
+    public function evidence(string $id)
+    {
+        $report = $this->ownedReport($id);
+
+        abort_unless(
+            $report->evidence_file && Storage::disk('local')->exists($report->evidence_file),
+            404,
+            'File bukti tidak ditemukan.'
+        );
+
+        return Storage::disk('local')->response($report->evidence_file);
+    }
+
+    public function edit(string $id)
+    {
+        $report = $this->ownedReport($id, ['category']);
+
+        $this->ensureRevisable($report);
+
+        $categories = Category::active()
+            ->orWhere('id', $report->category_id)
+            ->orderBy('name')
+            ->get();
+
+        return view('reports.edit', compact('report', 'categories'));
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $report = $this->ownedReport($id);
+
+        $this->ensureRevisable($report);
+
+        $validated = $request->validate($this->rules(evidenceRequired: false, currentCategoryId: $report->category_id), $this->messages());
+
+        $oldFile = $report->evidence_file;
+        $newFile = null;
+
+        if ($request->hasFile('evidence_file')) {
+            $newFile = $request->file('evidence_file')->store('evidences', 'local');
+        }
+
+        $report->update([
+            'category_id'    => $validated['category_id'],
+            'reported_value' => Phone::normalize($validated['reported_value']),
+            'chronology'     => $validated['chronology'],
+            'evidence_file'  => $newFile ?? $oldFile,
+            'status'         => 'pending',
+        ]);
+
+        // File lama dihapus setelah data baru berhasil tersimpan
+        if ($newFile && $oldFile) {
+            Storage::disk('local')->delete($oldFile);
+        }
+
+        $verifiers = User::whereHas('role', fn($q) => $q->where('name', 'Verifier'))->get();
+        if ($verifiers->isNotEmpty()) {
+            Notification::send($verifiers, new ReportSubmittedNotification($report, true));
+        }
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Perbaikan laporan berhasil dikirim dan menunggu pemeriksaan ulang.');
+    }
+
+    private function ownedReport(string $id, array $with = []): Report
+    {
+        $report = Report::with($with)->findOrFail($id);
+
+        abort_if($report->user_id !== auth()->id(), 403, 'Akses ditolak.');
+
+        return $report;
+    }
+
+    private function ensureRevisable(Report $report): void
+    {
+        abort_if(
+            $report->status !== 'need_revision',
+            403,
+            'Laporan ini tidak sedang diminta untuk direvisi.'
+        );
+    }
+
+    private function rules(bool $evidenceRequired, ?int $currentCategoryId = null): array
+    {
+        $availableCategory = Rule::exists(Category::class, 'id')->where(function (Builder $query) use ($currentCategoryId) {
+            $query->where('is_active', true);
+
+            // Laporan yang direvisi boleh mempertahankan kategori lamanya.
+            if ($currentCategoryId !== null) {
+                $query->orWhere('id', $currentCategoryId);
+            }
+        });
+
+        return [
+            'reported_value' => ['required', 'string', 'max:30', new PhoneNumber],
+            'category_id'    => ['bail', 'required', 'integer', $availableCategory],
+            'chronology'     => 'required|string|max:5000',
+            'evidence_file'  => ($evidenceRequired ? 'required' : 'nullable')
+                                . '|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'reported_value.required' => 'Nomor telepon wajib diisi.',
+            'reported_value.max'      => 'Nomor telepon terlalu panjang.',
+            'category_id.required'    => 'Pilih kategori laporan.',
+            'category_id.integer'     => 'Kategori yang dipilih tidak valid.',
+            'category_id.exists'      => 'Kategori yang dipilih sudah tidak tersedia.',
+            'chronology.required'     => 'Kronologi kejadian wajib diisi.',
+            'chronology.max'          => 'Kronologi maksimal 5000 karakter.',
+            'evidence_file.required'  => 'Bukti pendukung wajib diunggah.',
+            'evidence_file.file'      => 'Bukti harus berupa file.',
+            'evidence_file.uploaded'  => 'Bukti gagal diunggah. Pastikan ukuran maksimal 2 MB.',
+            'evidence_file.mimes'     => 'Bukti harus berupa file JPG, PNG, atau PDF.',
+            'evidence_file.max'       => 'Ukuran bukti maksimal 2 MB.',
+        ];
+    }
+}
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\UserController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class UserController extends Controller
+{
+    private const CREATABLE_ROLES = ['Verifier', 'Admin'];
+
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->input('search', ''));
+        $roleId = $request->integer('role');
+
+        $users = User::with('role')
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%' . mb_strtolower($search) . '%';
+
+                $query->where(function ($inner) use ($term) {
+                    $inner->whereRaw('LOWER(name) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$term]);
+                });
+            })
+            ->when($roleId > 0, fn ($query) => $query->where('role_id', $roleId))
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        $roles = Role::orderBy('id')->get();
+
+        return view('admin.users.index', compact('users', 'roles', 'search', 'roleId'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.users.form', [
+            'account' => new User,
+            'roles' => $this->creatableRoles(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
+            'role_id' => ['required', 'integer', Rule::in($this->creatableRoles()->pluck('id')->all())],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], $this->messages());
+
+        $user = User::create($validated);
+
+        return to_route('admin.users.index')
+            ->with('success', 'Akun ' . $user->name . ' berhasil dibuat sebagai ' . $user->role->name . '.');
+    }
+
+    public function edit(User $user): View
+    {
+        return view('admin.users.form', [
+            'account' => $user,
+            'roles' => Role::orderBy('id')->get(),
+        ]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($user->getKey())],
+            'role_id' => ['required', 'integer', Rule::exists(Role::class, 'id')],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ], $this->messages());
+
+        if ($user->is($request->user()) && (int) $validated['role_id'] !== (int) $user->role_id) {
+            throw ValidationException::withMessages([
+                'role_id' => 'Anda tidak dapat mengubah role akun Anda sendiri.',
+            ]);
+        }
+
+        if (blank($validated['password'] ?? null)) {
+            unset($validated['password']);
+        }
+
+        $user->update($validated);
+
+        return to_route('admin.users.index')->with('success', 'Akun ' . $user->name . ' berhasil diperbarui.');
+    }
+
+    private function creatableRoles()
+    {
+        return Role::whereIn('name', self::CREATABLE_ROLES)->orderBy('id')->get();
+    }
+
+    private function messages(): array
+    {
+        return [
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama maksimal 255 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 255 karakter.',
+            'email.unique' => 'Email sudah digunakan akun lain.',
+            'role_id.required' => 'Pilih role akun.',
+            'role_id.integer' => 'Role yang dipilih tidak valid.',
+            'role_id.in' => 'Akun baru hanya dapat dibuat sebagai Verifier atau Admin.',
+            'role_id.exists' => 'Role yang dipilih tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ];
+    }
+}
+
+===== C:\laragon\www\cekdulu\app\Http\Controllers\VerifierController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Report;
+use App\Models\User;
+use App\Notifications\ReportReadyForModerationNotification;
+use App\Notifications\ReportStatusChanged;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+class VerifierController extends Controller
+{
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->input('search', ''));
+
+        $antrean = Report::with(['user', 'category'])
+            ->where('status', 'pending')
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->oldest()
+            ->get();
+
+        $riwayat = Report::with(['user', 'category'])
+            ->where('verifier_id', auth()->id())
+            ->where('status', '!=', 'pending')
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->latest('updated_at')
+            ->get();
+
+        return view('verifier.index', compact('antrean', 'riwayat'));
+    }
+
+    public function show($id)
+    {
+        $report = Report::with(['user', 'category'])->findOrFail($id);
+
+        $this->ensureAccessible($report);
+
+        return view('verifier.show', compact('report'));
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $report = Report::where('status', 'pending')->findOrFail($id);
+
+        $validated = $request->validate([
+            'status' => 'required|in:pending_admin_review,need_revision',
+            'revision_note' => 'required_if:status,need_revision|nullable|string|min:10|max:1000',
+        ], [
+            'status.required' => 'Pilih tindak lanjut pemeriksaan.',
+            'status.in' => 'Tindak lanjut tidak valid. Verifier hanya dapat meneruskan ke Admin atau meminta revisi.',
+            'revision_note.required_if' => 'Catatan revisi wajib diisi saat meminta perbaikan.',
+            'revision_note.min' => 'Catatan revisi minimal 10 karakter.',
+            'revision_note.max' => 'Catatan revisi maksimal 1000 karakter.',
+        ]);
+
+        $needsRevision = $validated['status'] === 'need_revision';
+
+        $report->update([
+            'status' => $validated['status'],
+            'revision_note' => $needsRevision ? $validated['revision_note'] : null,
+            'verifier_id' => auth()->id(),
+        ]);
+
+        $report->user?->notify(new ReportStatusChanged($report, $report->status, $report->revision_note));
+
+        if (! $needsRevision) {
+            $admins = User::whereHas('role', fn ($query) => $query->where('name', 'Admin'))->get();
+
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new ReportReadyForModerationNotification($report));
+            }
+        }
+
+        $message = $needsRevision
+            ? 'Laporan dikembalikan kepada pelapor untuk diperbaiki.'
+            : 'Laporan diteruskan ke Admin untuk peninjauan akhir.';
+
+        return redirect()->route('verifier.index')->with('success', $message);
+    }
+
+    public function showEvidence($id)
+    {
+        $report = Report::findOrFail($id);
+
+        $this->ensureAccessible($report);
+
+        abort_unless(
+            $report->evidence_file && Storage::disk('local')->exists($report->evidence_file),
+            404,
+            'File bukti tidak ditemukan di server.'
+        );
+
+        return Storage::disk('local')->response($report->evidence_file);
+    }
+
+    private function ensureAccessible(Report $report): void
+    {
+        abort_unless(
+            $report->status === 'pending' || (int) $report->verifier_id === (int) auth()->id(),
+            403,
+            'Anda tidak memiliki akses ke laporan ini.'
+        );
+    }
+
+    private function applySearch($query, string $search)
+    {
+        $term = '%' . mb_strtolower($search) . '%';
+
+        return $query->where(function ($inner) use ($term) {
+            $inner->whereRaw('LOWER(reported_value) LIKE ?', [$term])
+                ->orWhereHas('user', fn ($user) => $user->whereRaw('LOWER(name) LIKE ?', [$term]));
+        });
+    }
+}
+
+===== C:\laragon\www\cekdulu\database\migrations\0000_01_01_000000_create_roles_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('roles', function (Blueprint $table) {
+            $table->id(); 
+            $table->string('name')->unique();
+            $table->timestamps(); 
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('roles');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\0001_01_01_000000_create_users_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table->id(); 
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            
+            // Relasi ke tabel roles
+            $table->foreignId('role_id')->nullable()->constrained('roles')->onDelete('restrict');
+            
+            $table->rememberToken();
+            $table->timestamps();
+        });
+
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('users');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('sessions');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\0001_01_01_000001_create_cache_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('cache', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->mediumText('value');
+            $table->bigInteger('expiration')->index();
+        });
+
+        Schema::create('cache_locks', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->string('owner');
+            $table->bigInteger('expiration')->index();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('cache');
+        Schema::dropIfExists('cache_locks');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\0001_01_01_000002_create_jobs_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('queue')->index();
+            $table->longText('payload');
+            $table->unsignedSmallInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+
+        Schema::create('job_batches', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+            $table->integer('total_jobs');
+            $table->integer('pending_jobs');
+            $table->integer('failed_jobs');
+            $table->longText('failed_job_ids');
+            $table->mediumText('options')->nullable();
+            $table->integer('cancelled_at')->nullable();
+            $table->integer('created_at');
+            $table->integer('finished_at')->nullable();
+        });
+
+        Schema::create('failed_jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('uuid')->unique();
+            $table->string('connection');
+            $table->string('queue');
+            $table->longText('payload');
+            $table->longText('exception');
+            $table->timestamp('failed_at')->useCurrent();
+
+            $table->index(['connection', 'queue', 'failed_at']);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('job_batches');
+        Schema::dropIfExists('failed_jobs');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_09_30_142041_create_categories_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('categories', function (Blueprint $table) {
+            $table->id(); 
+            $table->string('name')->unique();
+            $table->timestamps(); 
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('categories');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_09_30_142055_add_role_id_to_users_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            //
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            //
+        });
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_09_30_142104_create_reports_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('reports', function (Blueprint $table) {
+            $table->id();
+
+            // User yang membuat laporan
+            $table->foreignId('user_id')
+                  ->constrained('users')
+                  ->restrictOnDelete();
+
+            // Kategori modus penipuan
+            $table->foreignId('category_id')
+                  ->constrained('categories')
+                  ->restrictOnDelete();
+
+            // Jenis identitas yang dilaporkan
+            $table->enum('reported_type', [
+                'phone',
+                'bank_account',
+                'account',
+                'url'
+            ]);
+
+            // Nilai identitas yang dilaporkan
+            $table->string('reported_value');
+
+            // Kronologi kejadian
+            $table->text('chronology');
+
+            // File bukti pendukung
+            $table->string('evidence_file');
+
+            // Status laporan
+            $table->enum('status', [
+                'pending',
+                'need_revision',
+                'pending_admin_review',
+                'verified',
+                'rejected'
+            ])->default('pending');
+
+            // Verifier yang memeriksa laporan
+            $table->foreignId('verifier_id')
+                  ->nullable()
+                  ->constrained('users')
+                  ->nullOnDelete();
+
+            // Admin yang melakukan peninjauan akhir
+            $table->foreignId('admin_id')
+                  ->nullable()
+                  ->constrained('users')
+                  ->nullOnDelete();
+
+            // Catatan Verifier jika laporan perlu diperbaiki
+            $table->text('revision_note')->nullable();
+
+            $table->timestamps();
+
+            // Membantu proses pencarian data
+            $table->index(['reported_type', 'reported_value']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('reports');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_11_06_044240_add_public_summary_and_indexes_to_reports_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('reports', function (Blueprint $table) {
+            $table->text('public_summary')->nullable();
+            $table->index('status');
+            $table->index('user_id');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('reports', function (Blueprint $table) {
+            $table->dropIndex(['status']);
+            $table->dropIndex(['user_id']);
+            $table->dropColumn('public_summary');
+        });
+    }
+};
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_11_20_163334_create_notifications_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('notifications');
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\migrations\2026_11_26_000000_add_is_active_to_categories_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('categories', function (Blueprint $table) {
+            $table->boolean('is_active')->default(true);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('categories', function (Blueprint $table) {
+            $table->dropColumn('is_active');
+        });
+    }
+};
+
+
+===== C:\laragon\www\cekdulu\database\seeders\CategorySeeder.php =====
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use App\Models\Category;
+
+class CategorySeeder extends Seeder
+{
+    public function run(): void
+    {
+        $categories = [
+            'Penipuan Jual Beli Online',
+            'Penipuan Investasi Bodong',
+            'Phishing / Link Palsu',
+            'Penipuan Lowongan Kerja',
+            'Pinjaman Online Ilegal',
+            'Lainnya'
+        ];
+        
+        foreach ($categories as $category) {
+            Category::create(['name' => $category]);
+        }
+    }
+}
+
+===== C:\laragon\www\cekdulu\database\seeders\DatabaseSeeder.php =====
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->call([
+            RoleSeeder::class,
+            CategorySeeder::class,
+            UserSeeder::class,
+        ]);
+    }
+}
+
+===== C:\laragon\www\cekdulu\database\seeders\RoleSeeder.php =====
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use App\Models\Role;
+
+class RoleSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $roles = ['User', 'Verifier', 'Admin'];
+        
+        foreach ($roles as $role) {
+            Role::create(['name' => $role]);
+        }
+    }
+}
+
+===== C:\laragon\www\cekdulu\database\seeders\UserSeeder.php =====
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class UserSeeder extends Seeder
+{
+    public function run(): void
+    {
+        User::create([
+            'name' => 'Admin Utama',
+            'email' => 'admin@cekdulu.com',
+            'password' => Hash::make('password'),
+            'role_id' => 3
+        ]);
+
+        User::create([
+            'name' => 'Tim Verifikasi',
+            'email' => 'verifier@cekdulu.com',
+            'password' => Hash::make('password'),
+            'role_id' => 2
+        ]);
+
+        User::create([
+            'name' => 'Masyarakat Pelapor',
+            'email' => 'user@cekdulu.com',
+            'password' => Hash::make('password'),
+            'role_id' => 1
+        ]);
+    }
+}
+
+===== C:\laragon\www\cekdulu\resources\views\dashboard.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Dashboard')
+
+@section('content')
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Halo, {{ Auth::user()->name }}</h3>
+        <p class="text-muted mb-0">Anda masuk sebagai {{ $role }}.</p>
+    </div>
+    @if($role === 'Admin')
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-primary">Kelola Kategori</a>
+            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">Kelola Akun</a>
+        </div>
+    @endif
+</div>
+
+@if($role === 'User')
+    @include('dashboard.user')
+@elseif($role === 'Verifier')
+    @include('dashboard.verifier')
+@elseif($role === 'Admin')
+    @include('dashboard.admin')
+@endif
+@endsection
+
+===== C:\laragon\www\cekdulu\resources\views\welcome.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Beranda - CekDulu')
+
+@section('content')
+<div class="row justify-content-center text-center mt-5 mb-5">
+    <div class="col-md-8">
+        <h1 class="fw-bold text-primary">Selamat Datang di CekDulu</h1>
+        <p class="lead">Platform pencarian informasi nomor telepon yang terindikasi penipuan</p>
+
+        <div class="card mt-4 shadow-sm">
+            <div class="card-body text-start">
+                <h5 class="card-title mb-3">Cek Nomor Telepon</h5>
+
+                <form class="d-flex" action="{{ url('/') }}" method="GET">
+                    <input class="form-control me-2 {{ $error ? 'is-invalid' : '' }}" type="search" name="nomor"
+                           value="{{ $query }}" placeholder="Contoh: 081234567890"
+                           inputmode="tel" maxlength="30" aria-label="Nomor telepon"
+                           data-phone-input="#phone-hint" required>
+                    <button class="btn btn-primary" type="submit">Cari</button>
+                </form>
+                <div id="phone-hint" class="form-text">Bisa ditulis 0812..., +62812..., atau 62812...</div>
+            </div>
+        </div>
+
+        @if($error)
+            <div class="alert alert-danger mt-4 text-start">{{ $error }}</div>
+        @elseif($query !== '')
+            <div class="mt-4 text-start">
+                @if($laporan->isNotEmpty())
+                    <div class="alert alert-warning">
+                        <h5 class="alert-heading">Nomor ini memiliki laporan terverifikasi terkait indikasi penipuan.</h5>
+                        <p class="mb-0">
+                            Nomor <strong>{{ $normalized }}</strong>, {{ $laporan->count() }} laporan terverifikasi.
+                        </p>
+                    </div>
+
+                    @foreach($laporan as $item)
+                        <div class="card shadow-sm mb-3">
+                            <div class="card-body">
+                                <p class="mb-1"><strong>Kategori:</strong> {{ $item['kategori'] }}</p>
+                                <p class="mb-0"><strong>Ringkasan:</strong> {{ $item['ringkasan'] }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <p class="small text-muted">
+                        Status terverifikasi berarti laporan lolos pemeriksaan internal CekDulu.
+                        Ini bukan putusan hukum dan tidak membuktikan identitas pemilik nomor.
+                    </p>
+                @else
+                    <div class="alert alert-info">
+                        Belum ditemukan laporan terverifikasi untuk nomor ini.
+                    </div>
+                @endif
+            </div>
+        @endif
+    </div>
+</div>
+
+@push('scripts')
+    @include('partials.phone-input-script')
+@endpush
+@endsection
+
+===== C:\laragon\www\cekdulu\resources\views\admin\index.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Antrean Moderasi - CekDulu')
+
+@section('content')
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Moderasi Laporan</h3>
+    <p class="text-muted small mb-0">Tetapkan keputusan akhir untuk laporan yang diteruskan Verifier.</p>
+</div>
+
+<div class="card shadow-sm mb-5">
+    <div class="card-header bg-white pt-3 pb-0">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane"
+                        type="button" role="tab" aria-controls="antrean-pane" aria-selected="true">
+                    Menunggu Peninjauan <span class="badge bg-primary ms-1">{{ $queue->count() }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane"
+                        type="button" role="tab" aria-controls="riwayat-pane" aria-selected="false">
+                    Riwayat Keputusan <span class="badge bg-secondary ms-1">{{ $history->count() }}</span>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="antrean-pane" role="tabpanel" aria-labelledby="antrean-tab" tabindex="0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Laporan yang menunggu peninjauan</caption>
+                    <thead class="table-light">
+                        <tr class="small text-nowrap">
+                            <th scope="col" class="ps-3 ps-md-4 py-3">Nomor Telepon / Dikirim</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Verifier</th>
+                            <th scope="col">Kronologi</th>
+                            <th scope="col" class="pe-3 pe-md-4 text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($queue as $report)
+                            <tr>
+                                <th scope="row" class="ps-3 ps-md-4 py-3 text-nowrap">
+                                    <div>{{ $report->reported_value }}</div>
+                                    <time class="small fw-normal text-muted" datetime="{{ $report->created_at->toIso8601String() }}">
+                                        {{ $report->created_at->format('d M Y, H:i') }} WIB
+                                    </time>
+                                </th>
+                                <td class="text-break">{{ $report->category->name ?? 'â€”' }}</td>
+                                <td>{{ $report->verifier->name ?? 'â€”' }}</td>
+                                <td class="small text-muted text-break">{{ Str::limit($report->chronology, 60) }}</td>
+                                <td class="pe-3 pe-md-4 text-end">
+                                    <a href="{{ route('admin.reports.show', $report->id) }}" class="btn btn-sm btn-primary">Tinjau</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">Tidak ada laporan yang menunggu moderasi akhir.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="riwayat-pane" role="tabpanel" aria-labelledby="riwayat-tab" tabindex="0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Riwayat keputusan laporan</caption>
+                    <thead class="table-light">
+                        <tr class="small text-nowrap">
+                            <th scope="col" class="ps-3 ps-md-4 py-3">Nomor Telepon / Waktu Keputusan</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Keputusan</th>
+                            <th scope="col">Admin</th>
+                            <th scope="col" class="pe-3 pe-md-4 text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($history as $report)
+                            <tr>
+                                <th scope="row" class="ps-3 ps-md-4 py-3 text-nowrap">
+                                    <div>{{ $report->reported_value }}</div>
+                                    <time class="small fw-normal text-muted" datetime="{{ $report->updated_at->toIso8601String() }}">
+                                        {{ $report->updated_at->format('d M Y, H:i') }} WIB
+                                    </time>
+                                </th>
+                                <td class="text-break">{{ $report->category->name ?? 'â€”' }}</td>
+                                <td>@include('partials.status-badge', ['report' => $report])</td>
+                                <td>{{ $report->admin->name ?? 'â€”' }}</td>
+                                <td class="pe-3 pe-md-4 text-end text-nowrap">
+                                    <a href="{{ route('admin.reports.show', $report->id) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">Belum ada keputusan yang ditetapkan.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    const moderationTabs = {
+        '#antrean-pane': 'antrean-tab',
+        '#riwayat-pane': 'riwayat-tab',
+    };
+    const moderationTab = document.getElementById(moderationTabs[window.location.hash]);
+    if (moderationTab && window.bootstrap) {
+        bootstrap.Tab.getOrCreateInstance(moderationTab).show();
+    }
+</script>
+@endpush
+
+
+===== C:\laragon\www\cekdulu\resources\views\admin\show.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Tinjau Laporan - CekDulu')
+
+@section('content')
+<div class="mb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">Tinjau Laporan</h3>
+            <p class="text-muted small mb-0">Periksa data dan bukti, lalu tetapkan keputusan akhir.</p>
+        </div>
+        <a href="{{ route('admin.index') }}" class="btn btn-outline-secondary">Kembali ke Antrean</a>
+    </div>
+
+    @if($errors->any())
+        <div class="alert alert-danger shadow-sm">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Informasi Laporan</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted" style="width: 170px;">Nomor Telepon</td>
+                                <td class="fw-bold fs-5">{{ $report->reported_value }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Kategori</td>
+                                <td>{{ $report->category->name ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Status</td>
+                                <td>@include('partials.status-badge', ['report' => $report])</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Pelapor</td>
+                                <td>{{ $report->user->name ?? '-' }} ({{ $report->user->email ?? '-' }})</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Dikirim</td>
+                                <td>{{ $report->created_at->format('d M Y, H:i') }} WIB</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Diperiksa Verifier</td>
+                                <td>{{ $report->verifier->name ?? '-' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <hr>
+                    <p class="fw-bold mb-2">Kronologi dari Pelapor</p>
+                    <div class="p-3 bg-light rounded border">{{ $report->chronology }}</div>
+                </div>
+            </div>
+
+            @if($report->status === 'pending_admin_review')
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Setujui dan Publikasikan</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ route('admin.reports.approve', $report->id) }}" method="POST"
+                              onsubmit="return confirm('Setujui laporan ini? Ringkasan akan tampil di pencarian publik.')">
+                            @csrf
+                            @method('PATCH')
+
+                            <label for="public_summary" class="form-label fw-bold">Ringkasan untuk Publik <span class="text-danger">*</span></label>
+                            <textarea name="public_summary" id="public_summary" rows="4" maxlength="500"
+                                      class="form-control @error('public_summary') is-invalid @enderror"
+                                      placeholder="Contoh: Pelapor dihubungi dengan modus tawaran hadiah dan diminta mentransfer biaya administrasi.">{{ old('public_summary') }}</textarea>
+                            <div class="form-text">
+                                Tulis ulang secara singkat. Jangan memuat nama, nomor rekening, alamat, atau data pribadi lain. Maksimal 500 karakter.
+                            </div>
+
+                            <button type="submit" class="btn btn-success mt-3">Setujui dan Publikasikan</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">Tolak Laporan</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ route('admin.reports.reject', $report->id) }}" method="POST"
+                              onsubmit="return confirm('Tolak laporan ini? Laporan tidak akan dipublikasikan.')">
+                            @csrf
+                            @method('PATCH')
+
+                            <label for="rejection_reason" class="form-label fw-bold">Alasan Penolakan <span class="text-danger">*</span></label>
+                            <textarea name="rejection_reason" id="rejection_reason" rows="3" maxlength="1000"
+                                      class="form-control @error('rejection_reason') is-invalid @enderror"
+                                      placeholder="Jelaskan alasan laporan tidak dapat dipublikasikan.">{{ old('rejection_reason') }}</textarea>
+                            <div class="form-text">Alasan ini dapat dilihat oleh pelapor.</div>
+
+                            <button type="submit" class="btn btn-outline-danger mt-3">Tolak Laporan</button>
+                        </form>
+                    </div>
+                </div>
+
+            @else
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0 fw-bold">Keputusan Akhir</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2"><strong>Diputuskan oleh:</strong> {{ $report->admin->name ?? '-' }}</p>
+                        <p class="mb-3"><strong>Tanggal:</strong> {{ $report->updated_at->format('d M Y, H:i') }} WIB</p>
+
+                        @if($report->status === 'verified')
+                            <p class="fw-bold mb-1">Ringkasan yang tampil di publik</p>
+                            <div class="p-3 bg-light rounded border">{{ $report->public_summary ?? '-' }}</div>
+                        @else
+                            <p class="fw-bold mb-1">Alasan Penolakan</p>
+                            <div class="p-3 bg-light rounded border">{{ $report->revision_note ?? '-' }}</div>
+                        @endif
+                    </div>
+                </div>
+
+            @endif
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white d-flex align-items-center gap-2">
+                    @include('partials.icon', ['name' => 'lock', 'size' => 16])
+                    <h5 class="mb-0">Bukti Lampiran</h5>
+                </div>
+                <div class="card-body text-center">
+                    @if($report->evidence_file)
+                        @php $ext = strtolower(pathinfo($report->evidence_file, PATHINFO_EXTENSION)); @endphp
+
+                        @if(in_array($ext, ['jpg', 'jpeg', 'png']))
+                            <img src="{{ route('admin.reports.evidence', $report->id) }}" alt="Bukti laporan" class="img-fluid rounded border mb-3">
+                        @else
+                            <p class="text-muted small">Bukti berupa file PDF.</p>
+                        @endif
+
+                        <a href="{{ route('admin.reports.evidence', $report->id) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100">Buka File Bukti</a>
+                        <p class="text-muted small mt-2 mb-0">File bersifat privat dan hanya dapat dibuka oleh petugas berwenang.</p>
+                    @else
+                        <p class="text-muted mb-0">Tidak ada file bukti.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+@endsection
+
+===== C:\laragon\www\cekdulu\resources\views\verifier\index.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Pemeriksaan Laporan - CekDulu')
+
+@section('content')
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Pemeriksaan Laporan</h3>
+        <p class="text-muted small mb-0">Periksa laporan yang baru masuk dan tinjau riwayat pemeriksaan Anda.</p>
+    </div>
+    <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
+</div>
+
+<div class="card shadow-sm mb-5">
+    <div class="card-header bg-white pt-3 pb-0">
+        <form action="{{ route('verifier.index') }}" method="GET" class="row g-2 mb-3">
+            <div class="col-md-6 col-lg-5">
+                <input type="text" name="search" class="form-control" placeholder="Cari nama pelapor atau nomor telepon" value="{{ request('search') }}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Cari</button>
+            </div>
+            @if(request('search'))
+                <div class="col-auto">
+                    <a href="{{ route('verifier.index') }}" class="btn btn-outline-secondary">Hapus Filter</a>
+                </div>
+            @endif
+        </form>
+
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="antrean-tab" data-bs-toggle="tab" data-bs-target="#antrean-pane" type="button" role="tab">
+                    Antrean Pemeriksaan <span class="badge bg-primary ms-1">{{ $antrean->count() }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="riwayat-tab" data-bs-toggle="tab" data-bs-target="#riwayat-pane" type="button" role="tab">
+                    Riwayat Pemeriksaan <span class="badge bg-secondary ms-1">{{ $riwayat->count() }}</span>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="tab-content">
+
+            <div class="tab-pane fade show active" id="antrean-pane" role="tabpanel">
+                @if($antrean->isEmpty())
+                    <div class="text-center text-muted py-5">
+                        {{ request('search') ? 'Tidak ada laporan di antrean yang cocok dengan pencarian.' : 'Tidak ada laporan yang menunggu diperiksa.' }}
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Waktu Masuk</th>
+                                    <th>Pelapor</th>
+                                    <th>Nomor Telepon</th>
+                                    <th>Kategori</th>
+                                    <th>Keterangan</th>
+                                    <th class="pe-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($antrean as $laporan)
+                                    <tr>
+                                        <td class="ps-4 text-nowrap">{{ $laporan->created_at->format('d M Y, H:i') }} WIB</td>
+                                        <td>{{ $laporan->user->name ?? '-' }}</td>
+                                        <td class="fw-bold">{{ $laporan->reported_value }}</td>
+                                        <td>{{ $laporan->category->name ?? '-' }}</td>
+                                        <td>
+                                            @if($laporan->revision_note)
+                                                <span class="badge bg-info text-dark">Dikirim ulang setelah revisi</span>
+                                            @else
+                                                <span class="badge bg-warning text-dark">Laporan baru</span>
+                                            @endif
+                                        </td>
+                                        <td class="pe-4 text-center">
+                                            <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-primary">Periksa</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            <div class="tab-pane fade" id="riwayat-pane" role="tabpanel">
+                @if($riwayat->isEmpty())
+                    <div class="text-center text-muted py-5">
+                        {{ request('search') ? 'Tidak ada riwayat yang cocok dengan pencarian.' : 'Anda belum memeriksa laporan apa pun.' }}
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Terakhir Diperbarui</th>
+                                    <th>Pelapor</th>
+                                    <th>Nomor Telepon</th>
+                                    <th>Kategori</th>
+                                    <th>Status</th>
+                                    <th class="pe-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($riwayat as $laporan)
+                                    <tr>
+                                        <td class="ps-4 text-nowrap">{{ $laporan->updated_at->format('d M Y, H:i') }} WIB</td>
+                                        <td>{{ $laporan->user->name ?? '-' }}</td>
+                                        <td class="fw-bold">{{ $laporan->reported_value }}</td>
+                                        <td>{{ $laporan->category->name ?? '-' }}</td>
+                                        <td>@include('partials.status-badge', ['report' => $laporan])</td>
+                                        <td class="pe-4 text-center">
+                                            <a href="{{ route('verifier.reports.show', $laporan->id) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var hash = window.location.hash;
+        if (hash) {
+            var button = document.querySelector('button[data-bs-target="' + hash + '"]');
+            if (button) {
+                new bootstrap.Tab(button).show();
+            }
+        }
+    });
+</script>
+@endsection
+
+===== C:\laragon\www\cekdulu\resources\views\verifier\show.blade.php =====
+@extends('layouts.app')
+
+@section('title', 'Detail Pemeriksaan')
+
+@section('content')
+<div class="mb-5">
+
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">Detail Pemeriksaan</h3>
+            <p class="text-muted small mb-0">Periksa kronologi dan bukti, lalu tentukan tindak lanjut laporan.</p>
+        </div>
+        <a href="{{ route('verifier.index') }}" class="btn btn-outline-secondary">Kembali ke Antrean</a>
+    </div>
+
+    @if($errors->any())
+        <div class="alert alert-danger shadow-sm">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Informasi Laporan</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted" style="width: 170px;">Nomor Telepon</td>
+                                <td class="fw-bold fs-5">{{ $report->reported_value }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Kategori</td>
+                                <td>{{ $report->category->name ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Status</td>
+                                <td>@include('partials.status-badge', ['report' => $report])</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Pelapor</td>
+                                <td>{{ $report->user->name ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Dikirim</td>
+                                <td>{{ $report->created_at->format('d M Y, H:i') }} WIB</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <hr>
+                    <p class="fw-bold mb-2">Kronologi dari Pelapor</p>
+                    <div class="p-3 bg-light rounded border">{{ $report->chronology }}</div>
+
+                    @if($report->status === 'pending' && $report->revision_note)
+                        <div class="alert alert-warning mt-4 mb-0">
+                            <strong>Catatan revisi sebelumnya</strong>
+                            <p class="mb-1">{{ $report->revision_note }}</p>
+                            <p class="small text-muted mb-0">Laporan ini sudah diperbaiki pelapor dan dikirim ulang untuk diperiksa.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Tindak Lanjut Pemeriksaan</h5>
+                </div>
+                <div class="card-body">
+                    @if($report->status === 'pending')
+                        <form action="{{ route('verifier.reports.update', $report->id) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+
+                            <div class="mb-3">
+                                <label for="statusSelect" class="form-label fw-bold">Tindak Lanjut <span class="text-danger">*</span></label>
+                                <select name="status" id="statusSelect" class="form-select @error('status') is-invalid @enderror" required>
+                                    <option value="" disabled {{ old('status') ? '' : 'selected' }}>Pilih tindak lanjut</option>
+                                    <option value="pending_admin_review" {{ old('status') === 'pending_admin_review' ? 'selected' : '' }}>Teruskan ke Admin (informasi dan bukti memadai)</option>
+                                    <option value="need_revision" {{ old('status') === 'need_revision' ? 'selected' : '' }}>Kembalikan ke pelapor untuk revisi</option>
+                                </select>
+                                @error('status')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="revisionNote" class="form-label fw-bold">Catatan Revisi</label>
+                                <textarea name="revision_note" id="revisionNote" rows="4" maxlength="1000"
+                                          class="form-control @error('revision_note') is-invalid @enderror"
+                                          placeholder="Jelaskan bagian yang perlu diperbaiki pelapor.">{{ old('revision_note') }}</textarea>
+                                <div class="form-text">Wajib diisi, minimal 10 karakter, jika memilih revisi. Catatan ini dapat dibaca pelapor.</div>
+                                @error('revision_note')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">Simpan Tindak Lanjut</button>
+                        </form>
+                    @elseif($report->status === 'need_revision')
+                        <div class="alert alert-warning mb-0">
+                            <strong>Menunggu perbaikan dari pelapor.</strong>
+                            <p class="mb-0">{{ $report->revision_note }}</p>
+                        </div>
+                    @elseif($report->status === 'pending_admin_review')
+                        <div class="alert alert-info mb-0">Laporan sudah diteruskan ke Admin dan menunggu keputusan akhir.</div>
+                    @else
+                        <div class="alert alert-secondary mb-0">Admin sudah menetapkan keputusan akhir untuk laporan ini: {{ $report->status_label }}.</div>
+                    @endif
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Bukti Lampiran</h5>
+                </div>
+                <div class="card-body text-center">
+                    @if($report->evidence_file)
+                        @php $ext = strtolower(pathinfo($report->evidence_file, PATHINFO_EXTENSION)); @endphp
+
+                        @if(in_array($ext, ['jpg', 'jpeg', 'png']))
+                            <img src="{{ route('verifier.reports.evidence', $report->id) }}" alt="Bukti laporan" class="img-fluid rounded border mb-3">
+                        @else
+                            <p class="text-muted small">Bukti berupa file PDF.</p>
+                        @endif
+
+                        <a href="{{ route('verifier.reports.evidence', $report->id) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100">Buka File Bukti</a>
+                        <p class="text-muted small mt-2 mb-0">File bersifat privat dan hanya dapat dibuka oleh petugas berwenang.</p>
+                    @else
+                        <p class="text-muted mb-0">Tidak ada file bukti.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var select = document.getElementById('statusSelect');
+        var note = document.getElementById('revisionNote');
+
+        if (!select || !note) {
+            return;
+        }
+
+        function syncNote() {
+            if (select.value === 'need_revision') {
+                note.setAttribute('required', 'required');
+            } else {
+                note.removeAttribute('required');
+            }
+        }
+
+        select.addEventListener('change', syncNote);
+        syncNote();
+    });
+</script>
+@endsection
+
+===== C:\laragon\www\cekdulu\tests\Feature\CategoryManagementTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Report;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class CategoryManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_manage_categories_and_changes_reach_new_report_form(): void
+    {
+        $admin = $this->account('Admin');
+        $pelapor = $this->account('User');
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Kelola Kategori');
+        $this->get(route('admin.categories.create'))->assertOk()->assertSee('Tambah Kategori');
+        $this->post(route('admin.categories.store'), ['name' => 'Toko Palsu'])
+            ->assertRedirect(route('admin.categories.index'));
+
+        $category = Category::where('name', 'Toko Palsu')->firstOrFail();
+        $this->get(route('admin.categories.index'))->assertOk()->assertSee('Toko Palsu');
+        $this->get(route('admin.categories.edit', $category))->assertOk()->assertSee('Toko Palsu');
+        $this->patch(route('admin.categories.update', $category), ['name' => 'Toko Online Palsu'])
+            ->assertRedirect(route('admin.categories.index'));
+
+        $this->actingAs($pelapor)->get(route('reports.create'))
+            ->assertOk()
+            ->assertSee('Toko Online Palsu');
+
+        $this->actingAs($admin)->patch(route('admin.categories.status', $category), ['is_active' => '0'])
+            ->assertRedirect(route('admin.categories.index'));
+        $this->get(route('admin.categories.index'))->assertOk()->assertSee('Nonaktif');
+
+        $this->actingAs($pelapor)->get(route('reports.create'))
+            ->assertOk()
+            ->assertDontSee('Toko Online Palsu')
+            ->assertSee('Belum ada kategori aktif.');
+        $this->from(route('reports.create'))->post(route('reports.store'), [
+            'category_id' => $category->id,
+            'reported_value' => '081234567890',
+            'chronology' => 'Kronologi laporan penipuan.',
+            'evidence_file' => UploadedFile::fake()->create('bukti.pdf', 50, 'application/pdf'),
+        ])->assertSessionHasErrors('category_id');
+        $this->assertDatabaseCount('reports', 0);
+
+        $this->actingAs($admin)->patch(route('admin.categories.status', $category), ['is_active' => '1'])
+            ->assertRedirect(route('admin.categories.index'));
+        $this->actingAs($pelapor)->get(route('reports.create'))->assertOk()->assertSee('Toko Online Palsu');
+    }
+
+    public function test_category_management_requires_admin_and_names_must_be_unique(): void
+    {
+        $category = Category::create(['name' => 'Investasi Palsu']);
+
+        $this->get(route('admin.categories.index'))->assertRedirect(route('login'));
+        $this->actingAs($this->account('Verifier'))->get(route('admin.categories.index'))->assertForbidden();
+        $this->actingAs($this->account('User'))->post(route('admin.categories.store'), ['name' => 'Kategori Baru'])
+            ->assertForbidden();
+        $this->patch(route('admin.categories.status', $category), ['is_active' => '0'])->assertForbidden();
+
+        $this->actingAs($this->account('Admin'))->post(route('admin.categories.store'), ['name' => $category->name])
+            ->assertSessionHasErrors('name');
+        $this->patch(route('admin.categories.update', $category), ['name' => $category->name])
+            ->assertRedirect(route('admin.categories.index'));
+        $this->assertDatabaseCount('categories', 1);
+    }
+
+    public function test_inactive_category_is_preserved_in_revision_and_moderation(): void
+    {
+        $pelapor = $this->account('User');
+        $original = Category::create(['name' => 'Kategori Lama', 'is_active' => false]);
+        $unavailable = Category::create(['name' => 'Kategori Tersembunyi', 'is_active' => false]);
+        $active = Category::create(['name' => 'Kategori Tersedia']);
+        $report = Report::create([
+            'user_id' => $pelapor->id,
+            'category_id' => $original->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi laporan penipuan.',
+            'evidence_file' => 'evidences/bukti.jpg',
+            'status' => 'need_revision',
+        ]);
+
+        $this->actingAs($pelapor)->get(route('reports.edit', $report))
+            ->assertOk()
+            ->assertSee($original->name . ' (kategori lama, nonaktif)')
+            ->assertSee($active->name)
+            ->assertDontSee($unavailable->name);
+
+        $revision = ['reported_value' => '081234567890', 'chronology' => 'Kronologi sudah diperbaiki.'];
+        $this->put(route('reports.update', $report), $revision + ['category_id' => $unavailable->id])
+            ->assertSessionHasErrors('category_id');
+        $this->put(route('reports.update', $report), $revision + ['category_id' => $original->id])
+            ->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('reports', [
+            'id' => $report->id,
+            'category_id' => $original->id,
+            'status' => 'pending',
+        ]);
+
+        $report->refresh()->update(['status' => 'pending_admin_review']);
+        $this->actingAs($this->account('Admin'))->get(route('admin.index'))
+            ->assertOk()
+            ->assertSeeInOrder([$report->reported_value, $original->name, 'Tinjau']);
+
+        $this->patch(route('admin.reports.approve', $report), [
+            'public_summary' => 'Laporan penipuan telah ditinjau dan bukti diperiksa.',
+        ])->assertRedirect(route('admin.index'));
+        $this->get(route('admin.index'))->assertOk()
+            ->assertSeeInOrder(['Riwayat keputusan laporan', $report->reported_value, $original->name, 'Terverifikasi', 'Lihat Detail']);
+    }
+
+    private function account(string $role): User
+    {
+        return User::factory()->create(['role_id' => Role::create(['name' => $role])->id]);
+    }
+}
+
+
+===== C:\laragon\www\cekdulu\tests\Feature\ExampleTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+// use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ExampleTest extends TestCase
+{
+    /**
+     * A basic test example.
+     */
+    public function test_the_application_returns_a_successful_response(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertStatus(200);
+    }
+}
+
+
+===== C:\laragon\www\cekdulu\tests\Feature\NotificationTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Report;
+use App\Models\Role;
+use App\Models\User;
+use App\Notifications\ReportReadyForModerationNotification;
+use App\Notifications\ReportStatusChanged;
+use App\Notifications\ReportSubmittedNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class NotificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+    private User $verifier;
+    private User $admin;
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $roleUser = Role::create(['name' => 'User']);
+        $roleVerifier = Role::create(['name' => 'Verifier']);
+        $roleAdmin = Role::create(['name' => 'Admin']);
+
+        $this->user = User::factory()->create(['role_id' => $roleUser->id]);
+        $this->verifier = User::factory()->create(['role_id' => $roleVerifier->id]);
+        $this->admin = User::factory()->create(['role_id' => $roleAdmin->id]);
+
+        $this->category = Category::create([
+            'name' => 'Penipuan Online',
+            'description' => 'Penipuan transaksi online',
+        ]);
+    }
+
+    public function test_guest_cannot_access_notifications(): void
+    {
+        $response = $this->get(route('notifications.index'));
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_user_can_view_notification_list(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'need_revision', 'Tolong perjelas kronologi'));
+
+        $response = $this->actingAs($this->user)->get(route('notifications.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Notifikasi');
+        $response->assertSee('Laporan Perlu Revisi');
+        $response->assertSee('Tolong perjelas kronologi');
+    }
+
+    public function test_user_can_filter_unread_notifications(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'verified'));
+
+        $notification = $this->user->notifications()->first();
+        $this->assertNotNull($notification);
+        $this->assertNull($notification->read_at);
+
+        $response = $this->actingAs($this->user)->get(route('notifications.index', ['filter' => 'unread']));
+        $response->assertStatus(200);
+        $response->assertSee('Laporan Disetujui & Dipublikasikan');
+
+        // Mark as read and check again
+        $notification->markAsRead();
+
+        $responseAfterRead = $this->actingAs($this->user)->get(route('notifications.index', ['filter' => 'unread']));
+        $responseAfterRead->assertStatus(200);
+        $responseAfterRead->assertSee('Semua notifikasi sudah Anda baca.');
+    }
+
+    public function test_user_can_mark_notification_as_read(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'need_revision', 'Revisi diperlukan'));
+        $notification = $this->user->unreadNotifications()->first();
+
+        $response = $this->actingAs($this->user)->post(route('notifications.markAsRead', $notification->id));
+        $response->assertSessionHas('success');
+
+        $this->assertEquals(0, $this->user->unreadNotifications()->count());
+    }
+
+    public function test_user_can_mark_all_notifications_as_read(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'need_revision', 'Revisi 1'));
+        $this->user->notify(new ReportStatusChanged($report, 'rejected', 'Alasan penolakan'));
+
+        $this->assertEquals(2, $this->user->unreadNotifications()->count());
+
+        $response = $this->actingAs($this->user)->post(route('notifications.markAllAsRead'));
+        $response->assertSessionHas('success');
+
+        $this->assertEquals(0, $this->user->unreadNotifications()->count());
+    }
+
+    public function test_user_can_read_and_redirect(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'need_revision'));
+        $notification = $this->user->unreadNotifications()->first();
+
+        $response = $this->actingAs($this->user)->get(route('notifications.readAndRedirect', $notification->id));
+
+        $response->assertRedirect(route('reports.show', $report->id));
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_user_can_delete_notification(): void
+    {
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        $this->user->notify(new ReportStatusChanged($report, 'verified'));
+        $notification = $this->user->notifications()->first();
+
+        $response = $this->actingAs($this->user)->delete(route('notifications.destroy', $notification->id));
+        $response->assertSessionHas('success');
+
+        $this->assertEquals(0, $this->user->notifications()->count());
+    }
+
+    public function test_verifiers_receive_notification_when_new_report_is_submitted(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+
+        $file = UploadedFile::fake()->image('bukti.jpg');
+
+        $response = $this->actingAs($this->user)->post(route('reports.store'), [
+            'category_id' => $this->category->id,
+            'reported_value' => '081234567890',
+            'chronology' => 'Penipuan pembelian gadget fiktif kronologi lengkap lebih dari 30 karakter.',
+            'evidence_file' => $file,
+        ]);
+
+        $response->assertRedirect(route('dashboard'));
+
+        Notification::assertSentTo(
+            [$this->verifier],
+            ReportSubmittedNotification::class,
+            function ($notification) {
+                return $notification->isRevision === false;
+            }
+        );
+    }
+
+    public function test_user_and_admin_receive_notifications_on_verifier_actions(): void
+    {
+        Notification::fake();
+
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending',
+        ]);
+
+        // Verifier meminta revisi
+        $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'need_revision',
+            'revision_note' => 'Tolong upload bukti transfer',
+        ]);
+
+        Notification::assertSentTo(
+            [$this->user],
+            ReportStatusChanged::class,
+            function ($notification) {
+                return $notification->status === 'need_revision';
+            }
+        );
+
+        // Verifier meneruskan ke admin
+        $report->refresh()->update(['status' => 'pending']);
+
+        $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'pending_admin_review',
+        ]);
+
+        Notification::assertSentTo(
+            [$this->user],
+            ReportStatusChanged::class,
+            function ($notification) {
+                return $notification->status === 'pending_admin_review';
+            }
+        );
+
+        Notification::assertSentTo(
+            [$this->admin],
+            ReportReadyForModerationNotification::class
+        );
+    }
+
+    public function test_user_receives_notification_when_admin_approves(): void
+    {
+        Notification::fake();
+
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending_admin_review',
+        ]);
+
+        $responseApprove = $this->actingAs($this->admin)->patch(route('admin.reports.approve', $report->id), [
+            'public_summary' => 'Nomor ini terbukti digunakan untuk modus penipuan online toko palsu.',
+        ]);
+        $responseApprove->assertRedirect(route('admin.index'));
+
+        Notification::assertSentTo(
+            [$this->user],
+            ReportStatusChanged::class,
+            function ($notification) {
+                return $notification->status === 'verified';
+            }
+        );
+    }
+
+    public function test_user_receives_notification_when_admin_rejects(): void
+    {
+        Notification::fake();
+
+        $report = Report::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => '+6281234567890',
+            'chronology' => 'Kronologi penipuan',
+            'evidence_file' => 'evidences/fake.jpg',
+            'status' => 'pending_admin_review',
+        ]);
+
+        $responseReject = $this->actingAs($this->admin)->patch(route('admin.reports.reject', $report->id), [
+            'rejection_reason' => 'Bukti percakapan tidak menyertakan bukti transfer valid.',
+        ]);
+        $responseReject->assertRedirect(route('admin.index'));
+
+        Notification::assertSentTo(
+            [$this->user],
+            ReportStatusChanged::class,
+            function ($notification) {
+                return $notification->status === 'rejected';
+            }
+        );
+    }
+}
+
+
+===== C:\laragon\www\cekdulu\tests\Feature\ReportHistoryTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Report;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ReportHistoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $reporter;
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $roleUser = Role::create(['name' => 'User']);
+        Role::create(['name' => 'Verifier']);
+        Role::create(['name' => 'Admin']);
+
+        $this->reporter = User::factory()->create(['role_id' => $roleUser->id]);
+        $this->category = Category::create(['name' => 'Penipuan Online']);
+    }
+
+    private function makeReport(string $number, string $status = 'pending', ?User $owner = null, ?string $note = null): Report
+    {
+        return Report::create([
+            'user_id' => ($owner ?? $this->reporter)->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => $number,
+            'chronology' => 'Kronologi laporan penipuan.',
+            'evidence_file' => 'evidences/bukti.jpg',
+            'status' => $status,
+            'revision_note' => $note,
+        ]);
+    }
+
+    public function test_history_lists_only_own_reports(): void
+    {
+        $other = User::factory()->create(['role_id' => $this->reporter->role_id]);
+
+        $this->makeReport('081111111111');
+        $this->makeReport('082222222222', 'pending', $other);
+
+        $this->actingAs($this->reporter)->get(route('reports.history'))
+            ->assertOk()
+            ->assertSee('081111111111')
+            ->assertDontSee('082222222222');
+    }
+
+    public function test_history_is_paginated_by_ten_newest_first(): void
+    {
+        foreach (range(1, 12) as $i) {
+            $this->makeReport(sprintf('0812000%04d', $i));
+        }
+
+        $this->actingAs($this->reporter)->get(route('reports.history'))
+            ->assertOk()
+            ->assertSee('08120000012')
+            ->assertSee('08120000003')
+            ->assertDontSee('08120000002')
+            ->assertDontSee('08120000001');
+
+        $this->get(route('reports.history', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('08120000002')
+            ->assertSee('08120000001')
+            ->assertDontSee('08120000012');
+    }
+
+    public function test_history_can_be_filtered_by_status(): void
+    {
+        $this->makeReport('083333333333', 'need_revision', null, 'Tambahkan bukti transfer.');
+        $this->makeReport('084444444444', 'verified');
+
+        $this->actingAs($this->reporter)->get(route('reports.history', ['status' => 'need_revision']))
+            ->assertOk()
+            ->assertSee('083333333333')
+            ->assertSee('Tambahkan bukti transfer.')
+            ->assertDontSee('084444444444');
+
+        // Status yang tidak dikenal diabaikan, semua laporan tampil.
+        $this->get(route('reports.history', ['status' => 'ngawur']))
+            ->assertOk()
+            ->assertSee('083333333333')
+            ->assertSee('084444444444');
+    }
+
+    public function test_revision_button_only_appears_for_reports_needing_revision(): void
+    {
+        $revisi = $this->makeReport('085555555555', 'need_revision', null, 'Perbaiki kronologi.');
+        $pending = $this->makeReport('086666666666', 'pending');
+
+        $this->actingAs($this->reporter)->get(route('reports.history'))
+            ->assertOk()
+            ->assertSee(route('reports.edit', $revisi->id))
+            ->assertDontSee(route('reports.edit', $pending->id));
+    }
+
+    public function test_dashboard_shows_five_latest_reports_but_counts_all(): void
+    {
+        // Laporan paling lama berstatus need_revision dan jatuh di luar 5 terbaru.
+        $this->makeReport(sprintf('08700000%04d', 1), 'need_revision', null, 'Lengkapi bukti.');
+        foreach (range(2, 7) as $i) {
+            $this->makeReport(sprintf('08700000%04d', $i));
+        }
+
+        $response = $this->actingAs($this->reporter)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Lihat Semua Riwayat')
+            ->assertSee('Ada 1 laporan yang perlu Anda perbaiki.')
+            ->assertSee('087000000007')
+            ->assertDontSee('087000000001')
+            ->assertDontSee('087000000002');
+
+        $this->assertCount(5, $response->viewData('reports'));
+        $this->assertSame(7, array_sum($response->viewData('stats')));
+    }
+
+    public function test_dashboard_shows_empty_state_without_reports(): void
+    {
+        $this->actingAs($this->reporter)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Belum ada laporan')
+            ->assertDontSee('Lihat Semua Riwayat');
+    }
+
+    public function test_history_is_only_for_users(): void
+    {
+        $this->get(route('reports.history'))->assertRedirect(route('login'));
+
+        foreach (['Verifier', 'Admin'] as $name) {
+            $account = User::factory()->create(['role_id' => Role::where('name', $name)->value('id')]);
+
+            $this->actingAs($account)->get(route('reports.history'))->assertForbidden();
+        }
+    }
+}
+
+===== C:\laragon\www\cekdulu\tests\Feature\UserManagementTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class UserManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Role $roleUser;
+    private Role $roleVerifier;
+    private Role $roleAdmin;
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->roleUser = Role::create(['name' => 'User']);
+        $this->roleVerifier = Role::create(['name' => 'Verifier']);
+        $this->roleAdmin = Role::create(['name' => 'Admin']);
+
+        $this->admin = $this->account($this->roleAdmin);
+    }
+
+    private function account(Role $role, array $attributes = []): User
+    {
+        return User::factory()->create(['role_id' => $role->id] + $attributes);
+    }
+
+    public function test_admin_can_list_search_and_filter_accounts(): void
+    {
+        $this->account($this->roleVerifier, ['name' => 'Budi Verifier', 'email' => 'budi@example.com']);
+        $this->account($this->roleUser, ['name' => 'Sari Pelapor', 'email' => 'sari@example.com']);
+
+        $this->actingAs($this->admin)->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Budi Verifier')
+            ->assertSee('Sari Pelapor');
+
+        $this->get(route('admin.users.index', ['search' => 'BUDI']))
+            ->assertOk()
+            ->assertSee('Budi Verifier')
+            ->assertDontSee('Sari Pelapor');
+
+        $this->get(route('admin.users.index', ['role' => $this->roleUser->id]))
+            ->assertOk()
+            ->assertSee('Sari Pelapor')
+            ->assertDontSee('Budi Verifier');
+    }
+
+    public function test_admin_can_create_verifier_account_that_can_access_verifier_area(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.users.create'))
+            ->assertOk()
+            ->assertSee('Tambah Akun');
+
+        $this->post(route('admin.users.store'), [
+            'name' => 'Verifier Baru',
+            'email' => 'verifier.baru@example.com',
+            'role_id' => $this->roleVerifier->id,
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $created = User::where('email', 'verifier.baru@example.com')->firstOrFail();
+
+        $this->assertEquals($this->roleVerifier->id, $created->role_id);
+        $this->assertTrue(Hash::check('rahasia123', $created->password));
+
+        $this->actingAs($created)->get(route('verifier.index'))->assertOk();
+    }
+
+    public function test_new_accounts_can_only_be_verifier_or_admin(): void
+    {
+        $payload = [
+            'name' => 'Akun Terlarang',
+            'email' => 'terlarang@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ];
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.users.store'), $payload + ['role_id' => $this->roleUser->id])
+            ->assertSessionHasErrors('role_id');
+
+        $this->post(route('admin.users.store'), $payload + ['role_id' => 999])
+            ->assertSessionHasErrors('role_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'terlarang@example.com']);
+    }
+
+    public function test_account_creation_validates_input(): void
+    {
+        $this->account($this->roleUser, ['email' => 'dipakai@example.com']);
+
+        $this->actingAs($this->admin)->post(route('admin.users.store'), [
+            'name' => '',
+            'email' => 'dipakai@example.com',
+            'role_id' => $this->roleVerifier->id,
+            'password' => 'pendek',
+            'password_confirmation' => 'beda',
+        ])->assertSessionHasErrors(['name', 'email', 'password']);
+    }
+
+    public function test_admin_can_change_role_of_another_account(): void
+    {
+        $reporter = $this->account($this->roleUser);
+
+        $this->actingAs($reporter)->get(route('verifier.index'))->assertForbidden();
+
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $reporter))
+            ->assertOk()
+            ->assertSee($reporter->email);
+
+        $this->patch(route('admin.users.update', $reporter), [
+            'name' => $reporter->name,
+            'email' => $reporter->email,
+            'role_id' => $this->roleVerifier->id,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertEquals($this->roleVerifier->id, $reporter->fresh()->role_id);
+
+        $this->actingAs($reporter->fresh())->get(route('verifier.index'))->assertOk();
+    }
+
+    public function test_admin_cannot_change_own_role_but_can_edit_own_profile(): void
+    {
+        $this->actingAs($this->admin)->patch(route('admin.users.update', $this->admin), [
+            'name' => $this->admin->name,
+            'email' => $this->admin->email,
+            'role_id' => $this->roleUser->id,
+        ])->assertSessionHasErrors('role_id');
+
+        $this->assertEquals($this->roleAdmin->id, $this->admin->fresh()->role_id);
+
+        $this->patch(route('admin.users.update', $this->admin), [
+            'name' => 'Nama Admin Baru',
+            'email' => $this->admin->email,
+            'role_id' => $this->roleAdmin->id,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame('Nama Admin Baru', $this->admin->fresh()->name);
+        $this->get(route('admin.users.index'))->assertOk();
+    }
+
+    public function test_update_rejects_unknown_role_and_duplicate_email(): void
+    {
+        $first = $this->account($this->roleUser, ['email' => 'pertama@example.com']);
+        $this->account($this->roleUser, ['email' => 'kedua@example.com']);
+
+        $this->actingAs($this->admin)->patch(route('admin.users.update', $first), [
+            'name' => $first->name,
+            'email' => 'kedua@example.com',
+            'role_id' => $this->roleUser->id,
+        ])->assertSessionHasErrors('email');
+
+        $this->patch(route('admin.users.update', $first), [
+            'name' => $first->name,
+            'email' => $first->email,
+            'role_id' => 999,
+        ])->assertSessionHasErrors('role_id');
+
+        $this->assertEquals($this->roleUser->id, $first->fresh()->role_id);
+    }
+
+    public function test_password_is_only_changed_when_filled(): void
+    {
+        $target = $this->account($this->roleVerifier);
+        $oldHash = $target->password;
+
+        $base = [
+            'name' => $target->name,
+            'email' => $target->email,
+            'role_id' => $this->roleVerifier->id,
+        ];
+
+        $this->actingAs($this->admin)->patch(route('admin.users.update', $target), $base + [
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame($oldHash, $target->fresh()->password);
+
+        $this->patch(route('admin.users.update', $target), $base + [
+            'password' => 'passwordbaru1',
+            'password_confirmation' => 'passwordbaru1',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertTrue(Hash::check('passwordbaru1', $target->fresh()->password));
+    }
+
+    public function test_only_admin_can_manage_accounts(): void
+    {
+        $target = $this->account($this->roleUser);
+
+        $this->get(route('admin.users.index'))->assertRedirect(route('login'));
+
+        foreach ([$this->roleVerifier, $this->roleUser] as $role) {
+            $this->actingAs($this->account($role));
+
+            $this->get(route('admin.users.index'))->assertForbidden();
+            $this->get(route('admin.users.create'))->assertForbidden();
+            $this->get(route('admin.users.edit', $target))->assertForbidden();
+            $this->post(route('admin.users.store'), [
+                'name' => 'Penyusup',
+                'email' => 'penyusup@example.com',
+                'role_id' => $this->roleAdmin->id,
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+            ])->assertForbidden();
+            $this->patch(route('admin.users.update', $target), [
+                'name' => $target->name,
+                'email' => $target->email,
+                'role_id' => $this->roleAdmin->id,
+            ])->assertForbidden();
+        }
+
+        $this->assertEquals($this->roleUser->id, $target->fresh()->role_id);
+        $this->assertDatabaseMissing('users', ['email' => 'penyusup@example.com']);
+    }
+
+    public function test_admin_dashboard_and_navbar_link_to_accounts_page(): void
+    {
+        $this->actingAs($this->admin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Kelola Akun')
+            ->assertSee('Kelola Kategori')
+            ->assertSee('Akun Pengguna');
+    }
+}
+
+===== C:\laragon\www\cekdulu\tests\Feature\VerifierWorkflowTest.php =====
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Report;
+use App\Models\Role;
+use App\Models\User;
+use App\Notifications\ReportReadyForModerationNotification;
+use App\Notifications\ReportStatusChanged;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class VerifierWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $reporter;
+    private User $verifier;
+    private User $otherVerifier;
+    private User $admin;
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $roleUser = Role::create(['name' => 'User']);
+        $roleVerifier = Role::create(['name' => 'Verifier']);
+        $roleAdmin = Role::create(['name' => 'Admin']);
+
+        $this->reporter = User::factory()->create(['role_id' => $roleUser->id]);
+        $this->verifier = User::factory()->create(['role_id' => $roleVerifier->id]);
+        $this->otherVerifier = User::factory()->create(['role_id' => $roleVerifier->id]);
+        $this->admin = User::factory()->create(['role_id' => $roleAdmin->id]);
+        $this->category = Category::create(['name' => 'Penipuan Online']);
+    }
+
+    private function makeReport(string $status, string $number = '081234567890', ?int $verifierId = null): Report
+    {
+        return Report::create([
+            'user_id' => $this->reporter->id,
+            'category_id' => $this->category->id,
+            'reported_type' => 'phone',
+            'reported_value' => $number,
+            'chronology' => 'Kronologi laporan penipuan.',
+            'evidence_file' => 'evidences/bukti.jpg',
+            'status' => $status,
+            'verifier_id' => $verifierId,
+        ]);
+    }
+
+    public function test_queue_lists_only_pending_reports(): void
+    {
+        $this->makeReport('pending', '081111111111');
+        $this->makeReport('need_revision', '082222222222');
+        $this->makeReport('pending_admin_review', '083333333333');
+
+        $this->actingAs($this->verifier)->get(route('verifier.index'))
+            ->assertOk()
+            ->assertSee('081111111111')
+            ->assertDontSee('082222222222')
+            ->assertDontSee('083333333333');
+    }
+
+    public function test_verifier_can_request_revision_with_note(): void
+    {
+        Notification::fake();
+        $report = $this->makeReport('pending');
+
+        $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'need_revision',
+            'revision_note' => 'Tambahkan tanggal kejadian dan nominal kerugian.',
+        ])->assertRedirect(route('verifier.index'));
+
+        $this->assertDatabaseHas('reports', [
+            'id' => $report->id,
+            'status' => 'need_revision',
+            'verifier_id' => $this->verifier->id,
+            'revision_note' => 'Tambahkan tanggal kejadian dan nominal kerugian.',
+        ]);
+
+        Notification::assertSentTo($this->reporter, ReportStatusChanged::class);
+    }
+
+    public function test_revision_requires_a_note(): void
+    {
+        $report = $this->makeReport('pending');
+
+        $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'need_revision',
+        ])->assertSessionHasErrors('revision_note');
+
+        $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => 'pending']);
+    }
+
+    public function test_verifier_can_forward_report_to_admin(): void
+    {
+        Notification::fake();
+        $report = $this->makeReport('pending');
+
+        $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'pending_admin_review',
+        ])->assertRedirect(route('verifier.index'));
+
+        $this->assertDatabaseHas('reports', [
+            'id' => $report->id,
+            'status' => 'pending_admin_review',
+            'verifier_id' => $this->verifier->id,
+        ]);
+
+        Notification::assertSentTo($this->admin, ReportReadyForModerationNotification::class);
+    }
+
+    public function test_verifier_cannot_reject_or_verify_reports(): void
+    {
+        $report = $this->makeReport('pending');
+
+        foreach (['rejected', 'verified'] as $status) {
+            $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+                'status' => $status,
+            ])->assertSessionHasErrors('status');
+        }
+
+        $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => 'pending']);
+    }
+
+    public function test_verifier_cannot_change_reports_that_are_not_pending(): void
+    {
+        foreach (['need_revision', 'pending_admin_review', 'verified', 'rejected'] as $status) {
+            $report = $this->makeReport($status, '08' . random_int(100000000, 999999999));
+
+            $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
+                'status' => 'pending_admin_review',
+            ])->assertNotFound();
+
+            $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => $status]);
+        }
+    }
+
+    public function test_verifier_cannot_open_reports_handled_by_another_verifier(): void
+    {
+        $report = $this->makeReport('verified', '084444444444', $this->otherVerifier->id);
+
+        $this->actingAs($this->verifier)->get(route('verifier.reports.show', $report->id))->assertForbidden();
+        $this->actingAs($this->verifier)->get(route('verifier.reports.evidence', $report->id))->assertForbidden();
+    }
+
+    public function test_verifier_can_open_own_history(): void
+    {
+        $report = $this->makeReport('pending_admin_review', '085555555555', $this->verifier->id);
+
+        $this->actingAs($this->verifier)->get(route('verifier.reports.show', $report->id))
+            ->assertOk()
+            ->assertSee('085555555555');
+
+        $this->actingAs($this->verifier)->get(route('verifier.index'))
+            ->assertOk()
+            ->assertSee('085555555555');
+    }
+
+    public function test_user_cannot_access_verifier_routes(): void
+    {
+        $report = $this->makeReport('pending');
+
+        $this->actingAs($this->reporter)->get(route('verifier.index'))->assertForbidden();
+        $this->actingAs($this->reporter)->patch(route('verifier.reports.update', $report->id), [
+            'status' => 'pending_admin_review',
+        ])->assertForbidden();
+    }
+}
+

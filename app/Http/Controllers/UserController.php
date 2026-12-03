@@ -40,7 +40,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        return view('admin.users.form', [
+        return view('accounts.form', [
             'account' => new User,
             'roles' => $this->creatableRoles(),
         ]);
@@ -63,7 +63,7 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        return view('admin.users.form', [
+        return view('accounts.form', [
             'account' => $user,
             'roles' => Role::orderBy('id')->get(),
         ]);

@@ -193,15 +193,27 @@
                         </li>
 
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle px-2 py-1 d-flex align-items-center gap-2 text-nowrap" href="#" id="accountDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <a class="nav-link dropdown-toggle px-2 py-1 d-flex align-items-center gap-2 text-nowrap {{ request()->routeIs('profile.*') ? 'active' : '' }}"
+                               href="#" id="accountDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <i class="bi bi-person-circle" aria-hidden="true"></i>
                                 <span>{{ Auth::user()->name }}</span>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-lg-2" aria-labelledby="accountDropdown" style="min-width: 200px;">
                                 <li class="px-3 py-2 border-bottom">
                                     <div class="fw-semibold small text-dark">{{ Auth::user()->name }}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">{{ $role }}</div>
+                                    @if($role !== 'User')
+                                        <div class="text-muted" style="font-size: 0.75rem;">{{ $role }}</div>
+                                    @endif
                                 </li>
+                                @if(in_array($role, ['User', 'Verifier'], true))
+                                    <li class="p-1 pb-0">
+                                        <a class="dropdown-item rounded d-flex align-items-center gap-2 {{ request()->routeIs('profile.*') ? 'active' : '' }}"
+                                           href="{{ route('profile.show') }}" @if(request()->routeIs('profile.show')) aria-current="page" @endif>
+                                            <i class="bi bi-person" aria-hidden="true"></i>
+                                            Profil Saya
+                                        </a>
+                                    </li>
+                                @endif
                                 <li class="p-1">
                                     <form action="{{ route('logout') }}" method="POST" class="m-0">
                                         @csrf

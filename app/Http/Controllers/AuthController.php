@@ -5,8 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
@@ -38,6 +43,60 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect('/');
+    }
+
+    public function profile(Request $request): View
+    {
+        return view('profile', ['account' => $request->user()]);
+    }
+
+    public function editProfile(Request $request): View
+    {
+        return view('accounts.form', [
+            'account' => $request->user(),
+            'editingProfile' => true,
+        ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $account = $request->user();
+        $changesCredentials = $request->input('email') !== $account->email || $request->filled('password');
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($account->getKey())],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'current_password' => [Rule::excludeIf(!$changesCredentials), 'bail', 'required', 'string', 'current_password'],
+        ], [
+            'current_password.required' => 'Masukkan kata sandi saat ini untuk mengubah email atau kata sandi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak cocok.',
+        ], [
+            'name' => 'nama',
+            'password' => 'kata sandi baru',
+        ]);
+
+        $account->fill(['name' => $validated['name'], 'email' => $validated['email']]);
+
+        if ($account->isDirty('email')) {
+            $account->email_verified_at = null;
+        }
+
+        if (filled($validated['password'] ?? null)) {
+            $account->password = $validated['password'];
+        }
+
+        try {
+            $account->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => 'Email sudah digunakan akun lain.']);
+        }
+
+        if ($changesCredentials) {
+            $request->session()->regenerate(true);
+        }
+
+        return to_route('profile.show')->with('success', 'Profil berhasil diperbarui.');
     }
 
     public function dashboard()

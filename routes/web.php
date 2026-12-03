@@ -28,6 +28,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // general dashboard
     Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
+    Route::middleware('role:User,Verifier')->prefix('profil')->name('profile.')->group(function () {
+        Route::get('/', [AuthController::class, 'profile'])->name('show');
+        Route::get('/edit', [AuthController::class, 'editProfile'])->name('edit');
+        Route::patch('/', [AuthController::class, 'updateProfile'])->name('update');
+    });
 
     // notifikasi
     Route::prefix('notifications')->name('notifications.')->group(function () {

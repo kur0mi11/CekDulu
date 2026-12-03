@@ -240,6 +240,8 @@ class NotificationTest extends TestCase
         );
 
         // Verifier meneruskan ke admin
+        $report->refresh()->update(['status' => 'pending']);
+
         $this->actingAs($this->verifier)->patch(route('verifier.reports.update', $report->id), [
             'status' => 'pending_admin_review',
         ]);

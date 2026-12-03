@@ -60,7 +60,7 @@ class AuthController extends Controller
                 'pending'       => Report::where('status', 'pending')->count(),
                 'need_revision' => Report::where('status', 'need_revision')->count(),
                 'done'          => Report::where('verifier_id', $user->id)
-                                        ->whereNotIn('status', ['pending', 'need_revision'])
+                                        ->where('status', '!=', 'pending')
                                         ->count(),
             ];
         } elseif ($role === 'Admin') {

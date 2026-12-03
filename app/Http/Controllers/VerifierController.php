@@ -14,31 +14,19 @@ class VerifierController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->search;
+        $search = trim((string) $request->input('search', ''));
 
-        $antrean = Report::whereIn('status', ['pending', 'need_revision'])
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('reported_value', 'like', '%' . $search . '%')
-                      ->orWhereHas('user', function ($userQuery) use ($search) {
-                          $userQuery->where('name', 'like', '%' . $search . '%');
-                      });
-                });
-            })
-            ->latest()
+        $antrean = Report::with(['user', 'category'])
+            ->where('status', 'pending')
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->oldest()
             ->get();
 
-        $riwayat = Report::where('verifier_id', auth()->id())
-            ->whereNotIn('status', ['pending', 'need_revision'])
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('reported_value', 'like', '%' . $search . '%')
-                      ->orWhereHas('user', function ($userQuery) use ($search) {
-                          $userQuery->where('name', 'like', '%' . $search . '%');
-                      });
-                });
-            })
-            ->latest()
+        $riwayat = Report::with(['user', 'category'])
+            ->where('verifier_id', auth()->id())
+            ->where('status', '!=', 'pending')
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->latest('updated_at')
             ->get();
 
         return view('verifier.index', compact('antrean', 'riwayat'));
@@ -47,6 +35,9 @@ class VerifierController extends Controller
     public function show($id)
     {
         $report = Report::with(['user', 'category'])->findOrFail($id);
+
+        $this->ensureAccessible($report);
+
         return view('verifier.show', compact('report'));
     }
 
@@ -54,43 +45,73 @@ class VerifierController extends Controller
     {
         $report = Report::where('status', 'pending')->findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'required|in:pending_admin_review,need_revision',
-            'revision_note' => 'required_if:status,need_revision|nullable|string|max:1000',
+            'revision_note' => 'required_if:status,need_revision|nullable|string|min:10|max:1000',
+        ], [
+            'status.required' => 'Pilih tindak lanjut pemeriksaan.',
+            'status.in' => 'Tindak lanjut tidak valid. Verifier hanya dapat meneruskan ke Admin atau meminta revisi.',
+            'revision_note.required_if' => 'Catatan revisi wajib diisi saat meminta perbaikan.',
+            'revision_note.min' => 'Catatan revisi minimal 10 karakter.',
+            'revision_note.max' => 'Catatan revisi maksimal 1000 karakter.',
         ]);
 
-        $report->status = $request->status;
-        
-        if ($request->status === 'need_revision') {
-            $report->revision_note = $request->revision_note;
-        } else {
-            $report->revision_note = null;
-        }
+        $needsRevision = $validated['status'] === 'need_revision';
 
-        $report->verifier_id = auth()->id();
-        $report->save();
+        $report->update([
+            'status' => $validated['status'],
+            'revision_note' => $needsRevision ? $validated['revision_note'] : null,
+            'verifier_id' => auth()->id(),
+        ]);
 
-        // Notifikasi ke pelapor
         $report->user?->notify(new ReportStatusChanged($report, $report->status, $report->revision_note));
 
-        // Jika diteruskan ke admin, kirim notifikasi ke seluruh admin
-        if ($report->status === 'pending_admin_review') {
-            $admins = User::whereHas('role', fn($q) => $q->where('name', 'Admin'))->get();
+        if (! $needsRevision) {
+            $admins = User::whereHas('role', fn ($query) => $query->where('name', 'Admin'))->get();
+
             if ($admins->isNotEmpty()) {
                 Notification::send($admins, new ReportReadyForModerationNotification($report));
             }
         }
 
-        return redirect()->route('verifier.index')->with('success', 'Status laporan berhasil diperbarui.');
+        $message = $needsRevision
+            ? 'Laporan dikembalikan kepada pelapor untuk diperbaiki.'
+            : 'Laporan diteruskan ke Admin untuk peninjauan akhir.';
+
+        return redirect()->route('verifier.index')->with('success', $message);
     }
 
     public function showEvidence($id)
     {
         $report = Report::findOrFail($id);
-        if (!$report->evidence_file || !Storage::exists($report->evidence_file)) {
-            abort(404, 'File bukti tidak ditemukan di server.');
-        }
 
-        return Storage::response($report->evidence_file);
+        $this->ensureAccessible($report);
+
+        abort_unless(
+            $report->evidence_file && Storage::disk('local')->exists($report->evidence_file),
+            404,
+            'File bukti tidak ditemukan di server.'
+        );
+
+        return Storage::disk('local')->response($report->evidence_file);
+    }
+
+    private function ensureAccessible(Report $report): void
+    {
+        abort_unless(
+            $report->status === 'pending' || (int) $report->verifier_id === (int) auth()->id(),
+            403,
+            'Anda tidak memiliki akses ke laporan ini.'
+        );
+    }
+
+    private function applySearch($query, string $search)
+    {
+        $term = '%' . mb_strtolower($search) . '%';
+
+        return $query->where(function ($inner) use ($term) {
+            $inner->whereRaw('LOWER(reported_value) LIKE ?', [$term])
+                ->orWhereHas('user', fn ($user) => $user->whereRaw('LOWER(name) LIKE ?', [$term]));
+        });
     }
 }

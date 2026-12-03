@@ -21,7 +21,7 @@ class UiConsistencyTest extends TestCase
         $response->assertNotFound()
             ->assertSee('404')
             ->assertSee('Halaman Tidak Ditemukan')
-            ->assertSee('Kembali ke Beranda');
+            ->assertSee('Kembali ke Cek Nomor');
     }
 
     public function test_custom_403_error_page_is_rendered(): void
@@ -34,7 +34,7 @@ class UiConsistencyTest extends TestCase
         $response->assertForbidden()
             ->assertSee('403')
             ->assertSee('Akses Ditolak')
-            ->assertSee('Kembali ke Beranda');
+            ->assertSee('Kembali ke Cek Nomor');
     }
 
     public function test_custom_500_error_page_is_rendered_when_debug_is_disabled(): void
@@ -50,7 +50,7 @@ class UiConsistencyTest extends TestCase
         $response->assertStatus(500)
             ->assertSee('500')
             ->assertSee('Terjadi Kesalahan pada Server')
-            ->assertSee('Kembali ke Beranda');
+            ->assertSee('Kembali ke Cek Nomor');
     }
 
     public function test_views_have_consistent_icons_and_no_stray_placeholders(): void

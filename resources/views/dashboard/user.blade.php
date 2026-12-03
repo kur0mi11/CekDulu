@@ -24,12 +24,9 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h4 class="mb-0">Laporan Terbaru</h4>
-    <div class="d-flex flex-wrap gap-2">
-        @if($totalReports > 0)
-            <a href="{{ route('reports.history') }}" class="btn btn-outline-primary">Lihat Semua Riwayat</a>
-        @endif
-        <a href="{{ route('reports.create') }}" class="btn btn-primary">Buat Laporan Baru</a>
-    </div>
+    @if($totalReports > 0)
+        <a href="{{ route('reports.history') }}" class="btn btn-outline-primary">Lihat Semua Riwayat</a>
+    @endif
 </div>
 
 <div class="card shadow-sm mb-5">

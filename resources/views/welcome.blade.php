@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Beranda - CekDulu')
+@section('title', 'Cek Nomor - CekDulu')
 
 @section('content')
 <div class="row justify-content-center text-center mt-5 mb-5">

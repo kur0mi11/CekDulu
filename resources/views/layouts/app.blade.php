@@ -12,6 +12,22 @@
     <style>
         body { font-family: 'Poppins', sans-serif; }
 
+        .navbar .nav-link {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.92rem;
+            border-radius: 0.375rem;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+        .navbar .nav-link:hover,
+        .navbar .nav-link:focus,
+        .navbar .nav-link.active {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+        .navbar .nav-link.active {
+            font-weight: 600;
+        }
+
         .password-toggle-btn {
             border-color: #dee2e6;
             color: #6c757d;
@@ -47,9 +63,9 @@
         $role = Auth::check() ? Auth::user()->role?->name : null;
     @endphp
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm py-2">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ url('/') }}">CekDulu</a>
+            <a class="navbar-brand fw-bold me-lg-4" href="{{ url('/') }}">CekDulu</a>
 
             <button class="btn btn-outline-light btn-sm d-lg-none" type="button"
                     data-bs-toggle="collapse" data-bs-target="#navbarNav"
@@ -58,64 +74,74 @@
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center">
-
+                <ul class="navbar-nav me-auto align-items-lg-center gap-1 pt-2 pt-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link text-white {{ request()->is('/') ? 'fw-bold' : '' }}" href="{{ url('/') }}">Beranda</a>
+                        <a class="nav-link px-3 text-nowrap {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">Cek Nomor</a>
                     </li>
 
                     @auth
                         <li class="nav-item">
-                            <a class="nav-link text-white {{ request()->routeIs('dashboard') ? 'fw-bold' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
+                            <a class="nav-link px-3 text-nowrap {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
                         </li>
 
-                        @if($role === 'Verifier')
+                        @if($role === 'User')
                             <li class="nav-item">
-                                <a class="nav-link text-white {{ request()->routeIs('verifier.*') ? 'fw-bold' : '' }}" href="{{ route('verifier.index') }}">Antrean Pemeriksaan</a>
+                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('reports.history') ? 'active' : '' }}" href="{{ route('reports.history') }}">Riwayat Laporan</a>
+                            </li>
+                        @elseif($role === 'Verifier')
+                            <li class="nav-item">
+                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('verifier.*') ? 'active' : '' }}" href="{{ route('verifier.index') }}">Antrean</a>
                             </li>
                         @elseif($role === 'Admin')
                             <li class="nav-item">
-                                <a class="nav-link text-white {{ request()->routeIs('admin.index', 'admin.reports.*') ? 'fw-bold' : '' }}" href="{{ route('admin.index') }}">Antrean Moderasi</a>
+                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('admin.index', 'admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.index') }}">Moderasi</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-white {{ request()->routeIs('admin.categories.*') ? 'fw-bold' : '' }}" href="{{ route('admin.categories.index') }}">Kategori Penipuan</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-white {{ request()->routeIs('admin.users.*') ? 'fw-bold' : '' }}" href="{{ route('admin.users.index') }}">Akun Pengguna</a>
-                            </li>
-                        @elseif($role === 'User')
-                            <li class="nav-item">
-                                <a class="nav-link text-white {{ request()->routeIs('reports.history') ? 'fw-bold' : '' }}" href="{{ route('reports.history') }}">Riwayat Laporan</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle px-3 text-nowrap {{ request()->routeIs('admin.categories.*', 'admin.users.*') ? 'active' : '' }}"
+                                   href="#" id="manageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Kelola
+                                </a>
+                                <ul class="dropdown-menu shadow border-0 mt-lg-2" aria-labelledby="manageDropdown">
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}">
+                                            Kelola Kategori
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                                            Kelola Akun
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
                         @endif
                     @endauth
+                </ul>
 
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pt-2 pt-lg-0">
                     @if(!$role || $role === 'User')
-                        <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
-                            <a class="btn btn-warning rounded-pill px-4 shadow-sm" href="{{ route('reports.create') }}">Buat Laporan</a>
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold text-nowrap" href="{{ route('reports.create') }}">
+                                Buat Laporan
+                            </a>
                         </li>
                     @endif
 
-                    <li class="nav-item d-none d-lg-block mx-3">
-                        <div class="vr bg-white opacity-25" style="height: 25px;"></div>
-                    </li>
-
                     @guest
-                        <li class="nav-item mt-3 mt-lg-0">
-                            <a href="{{ route('login') }}" class="btn btn-outline-light rounded-pill px-4">Login</a>
+                        <li class="nav-item">
+                            <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm rounded-pill px-3 text-nowrap">Login</a>
                         </li>
-                        <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                            <a href="{{ route('register') }}" class="btn btn-light text-primary rounded-pill px-4 fw-bold shadow-sm">Register</a>
+                        <li class="nav-item">
+                            <a href="{{ route('register') }}" class="btn btn-light text-primary btn-sm rounded-pill px-3 fw-semibold text-nowrap">Register</a>
                         </li>
                     @else
-                        <!-- Notifikasi Dropdown -->
-                        <li class="nav-item dropdown me-lg-2 my-2 my-lg-0">
+                        <li class="nav-item dropdown">
                             @php
                                 $unreadCount = Auth::user()->unreadNotifications()->count();
                                 $recentNotifications = Auth::user()->notifications()->latest()->take(5)->get();
                             @endphp
-                            <a class="nav-link text-white position-relative py-1 px-2" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi">
-                                <i class="bi bi-bell-fill fs-5"></i>
+                            <a class="nav-link position-relative px-2 py-1 text-nowrap" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi" aria-label="Notifikasi">
+                                <i class="bi bi-bell-fill"></i>
                                 @if($unreadCount > 0)
                                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
                                         {{ $unreadCount > 99 ? '99+' : $unreadCount }}
@@ -123,7 +149,7 @@
                                     </span>
                                 @endif
                             </a>
-                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" aria-labelledby="notifDropdown" style="width: 320px; max-width: 90vw;">
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2 mt-lg-2" aria-labelledby="notifDropdown" style="width: 320px; max-width: 90vw;">
                                 <li class="d-flex justify-content-between align-items-center px-2 py-1 border-bottom mb-2">
                                     <span class="fw-bold small">Notifikasi ({{ $unreadCount }} baru)</span>
                                     @if($unreadCount > 0)
@@ -166,20 +192,28 @@
                             </ul>
                         </li>
 
-                        <li class="nav-item mt-2 mt-lg-0">
-                            <span class="navbar-text text-white">
-                                {{ Auth::user()->name }}
-                                <span class="badge bg-light text-primary ms-1">{{ $role }}</span>
-                            </span>
-                        </li>
-                        <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                            <form action="{{ route('logout') }}" method="POST" class="m-0 p-0 d-inline">
-                                @csrf
-                                <button type="submit" class="btn btn-danger rounded-pill px-4 shadow-sm">Logout</button>
-                            </form>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle px-2 py-1 d-flex align-items-center gap-2 text-nowrap" href="#" id="accountDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                                <span>{{ Auth::user()->name }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-lg-2" aria-labelledby="accountDropdown" style="min-width: 200px;">
+                                <li class="px-3 py-2 border-bottom">
+                                    <div class="fw-semibold small text-dark">{{ Auth::user()->name }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ $role }}</div>
+                                </li>
+                                <li class="p-1">
+                                    <form action="{{ route('logout') }}" method="POST" class="m-0">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item text-danger rounded d-flex align-items-center gap-2">
+                                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                                            Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     @endguest
-
                 </ul>
             </div>
         </div>
@@ -199,6 +233,6 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.password-toggle-script')
     @stack('scripts')
-    
+
 </body>
 </html>

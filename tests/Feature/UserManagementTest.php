@@ -231,6 +231,6 @@ class UserManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Kelola Akun')
             ->assertSee('Kelola Kategori')
-            ->assertSee('Akun Pengguna');
+            ->assertSee(route('admin.users.index'));
     }
 }

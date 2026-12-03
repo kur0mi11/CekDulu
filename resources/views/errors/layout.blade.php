@@ -24,7 +24,7 @@
                 <h1 class="h4 fw-bold mb-3">@yield('title')</h1>
                 <p class="text-muted mb-4">@yield('message')</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a href="{{ url('/') }}" class="btn btn-primary">Kembali ke Beranda</a>
+                    <a href="{{ url('/') }}" class="btn btn-primary">Kembali ke Cek Nomor</a>
                     @yield('actions')
                 </div>
             </div>

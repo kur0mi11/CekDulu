@@ -8,10 +8,7 @@
         <h3 class="fw-bold mb-1">Riwayat Laporan</h3>
         <p class="text-muted small mb-0">Semua laporan yang pernah Anda kirim, dari yang terbaru.</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
-        <a href="{{ route('reports.create') }}" class="btn btn-primary">Buat Laporan Baru</a>
-    </div>
+    <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
 </div>
 
 <div class="card shadow-sm mb-5">

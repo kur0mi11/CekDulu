@@ -8,6 +8,7 @@ use App\Http\Controllers\VerifierController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\UserController;
 
 // rute public
 Route::get('/', [PageController::class, 'index'])->middleware('throttle:30,1');
@@ -62,6 +63,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
             ->only(['index', 'create', 'store', 'edit', 'update'])
             ->parameters(['kategori' => 'category'])
             ->names('categories');
+        Route::resource('akun', UserController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update'])
+            ->parameters(['akun' => 'user'])
+            ->names('users');
 
         Route::get('/laporan/{id}', [AdminController::class, 'show'])->name('reports.show');
         Route::get('/laporan/{id}/bukti', [AdminController::class, 'evidence'])->name('reports.evidence');

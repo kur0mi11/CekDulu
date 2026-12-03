@@ -80,6 +80,9 @@
                             <li class="nav-item">
                                 <a class="nav-link text-white {{ request()->routeIs('admin.categories.*') ? 'fw-bold' : '' }}" href="{{ route('admin.categories.index') }}">Kategori Penipuan</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-white {{ request()->routeIs('admin.users.*') ? 'fw-bold' : '' }}" href="{{ route('admin.users.index') }}">Akun Pengguna</a>
+                            </li>
                         @endif
                     @endauth
 

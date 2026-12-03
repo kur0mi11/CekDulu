@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard - CekDulu')
+@section('title', 'Dashboard')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2 mb-4">
@@ -9,7 +9,10 @@
         <p class="text-muted mb-0">Anda masuk sebagai {{ $role }}.</p>
     </div>
     @if($role === 'Admin')
-        <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-primary">Kelola Kategori</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-primary">Kelola Kategori</a>
+            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">Kelola Akun</a>
+        </div>
     @endif
 </div>
 

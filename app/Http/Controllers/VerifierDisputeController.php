@@ -13,10 +13,9 @@ class VerifierDisputeController extends Controller
 {
     public function index()
     {
-        $disputes = NumberDispute::where('status', 'pending')
+        $disputes = NumberDispute::whereIn('status', ['waiting_ownership', 'pending'])
             ->latest()
             ->paginate(10);
-
         return view('verifier.disputes.index', compact('disputes'));
     }
 
@@ -58,5 +57,20 @@ class VerifierDisputeController extends Controller
         }
 
         return redirect()->route('verifier.disputes.index')->with('success', 'Status sanggahan diperbarui.');
+    }
+
+    public function confirmOwnership(string $id)
+    {
+        $dispute = NumberDispute::where('status', 'waiting_ownership')->findOrFail($id);
+
+        $dispute->update([
+            'status'                => 'pending',
+            'ownership_verified_at' => now(),
+            'verifier_id'           => auth()->id(),
+        ]);
+
+        $dispute->user?->notify(new DisputeStatusChangedNotification($dispute, 'pending'));
+
+        return back()->with('success', 'Kepemilikan nomor terverifikasi. Silakan lanjutkan pemeriksaan bukti.');
     }
 }

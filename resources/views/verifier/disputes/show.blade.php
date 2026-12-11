@@ -43,6 +43,29 @@
         </div>
     </div>
 
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if ($dispute->status === 'waiting_ownership')
+        <div class="card border-info mb-4">
+            <div class="card-header bg-info text-dark fw-bold">Verifikasi Kepemilikan Nomor</div>
+            <div class="card-body">
+                <p class="mb-3">
+                    Pastikan pengaju telah mengirim kode <strong>{{ $dispute->verification_code }}</strong>
+                    dari nomor <strong>{{ $dispute->reported_value }}</strong> ke WhatsApp resmi CekDulu.
+                </p>
+                <form action="{{ route('verifier.disputes.confirmOwnership', $dispute->id) }}" method="POST">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="btn btn-success">
+                        Konfirmasi Kepemilikan Nomor
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     @if ($dispute->status === 'pending')
         <div class="card">
             <div class="card-header fw-bold">Keputusan Verifier</div>

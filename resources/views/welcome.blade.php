@@ -29,13 +29,26 @@
         @if($laporan->isNotEmpty())
             <div class="lookup-results">
                 <div>
-                    <div class="alert alert-warning d-flex align-items-start gap-2 mb-3">
-                        <i class="bi bi-exclamation-triangle flex-shrink-0" aria-hidden="true"></i>
-                        <div>
-                            <p class="fw-semibold mb-0">Ada {{ $laporan->count() }} laporan terverifikasi</p>
-                            <p class="phone-number small mb-0">{{ $normalized }}</p>
+                    @if($klarifikasi)
+                        <div class="alert alert-info d-flex align-items-start gap-2 mb-3">
+                            <i class="bi bi-shield-check flex-shrink-0" aria-hidden="true"></i>
+                            <div>
+                                <p class="fw-semibold mb-1">
+                                    Riwayat Laporan — Terverifikasi Pernah Diretas & Dipulihkan ({{ $klarifikasi['dipulihkan'] }})
+                                </p>
+                                <p class="phone-number small mb-2">{{ $normalized }}</p>
+                                <p class="small mb-0">{{ $klarifikasi['ringkasan'] }}</p>
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="alert alert-warning d-flex align-items-start gap-2 mb-3">
+                            <i class="bi bi-exclamation-triangle flex-shrink-0" aria-hidden="true"></i>
+                            <div>
+                                <p class="fw-semibold mb-0">Ada {{ $laporan->count() }} laporan terverifikasi</p>
+                                <p class="phone-number small mb-0">{{ $normalized }}</p>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="d-grid gap-2">
                         @foreach($laporan as $item)
@@ -55,6 +68,17 @@
                         Status terverifikasi berarti laporan lolos pemeriksaan internal CekDulu.
                         Ini bukan putusan hukum dan tidak membuktikan identitas pemilik nomor.
                     </p>
+
+                    @if(! $klarifikasi)
+                        <hr class="my-3">
+                        <h4 class="h6 mb-1">Ini nomor Anda?</h4>
+                        <p class="text-muted small mb-2">
+                            Jika nomor ini pernah diretas dan sudah dipulihkan, Anda dapat mengajukan klarifikasi resmi.
+                        </p>
+                        <a href="{{ route('disputes.create', ['nomor' => $normalized]) }}" class="btn btn-sm btn-outline-primary">
+                            Ajukan Klarifikasi
+                        </a>
+                    @endif
                 </aside>
             </div>
         @else

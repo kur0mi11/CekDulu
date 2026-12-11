@@ -9,6 +9,9 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\DisputeController;
+use App\Http\Controllers\VerifierDisputeController;
+use App\Http\Controllers\AdminDisputeController;
 
 // rute public
 Route::get('/', [PageController::class, 'index'])->middleware('throttle:30,1');
@@ -51,6 +54,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
             ->name('reports.store')
             ->middleware('throttle:10,1');
         Route::resource('reports', ReportController::class)->except(['store', 'destroy']);
+        
+        Route::get('/sanggahan/buat', [DisputeController::class, 'create'])->name('disputes.create');
+        Route::post('/sanggahan', [DisputeController::class, 'store'])->name('disputes.store')->middleware('throttle:5,1');
+        Route::get('/sanggahan/{dispute}', [DisputeController::class, 'show'])->name('disputes.show');
+        Route::get('/sanggahan/{dispute}/bukti', [DisputeController::class, 'evidence'])->name('disputes.evidence');
     });
 
     // verifier workspace
@@ -61,6 +69,12 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
         // rute streaming file privat
         Route::get('/laporan/{id}/evidence', [VerifierController::class, 'showEvidence'])->name('reports.evidence');
+
+        Route::get('/sanggahan', [VerifierDisputeController::class, 'index'])->name('disputes.index');
+        Route::get('/sanggahan/{dispute}', [VerifierDisputeController::class, 'show'])->name('disputes.show');
+        Route::get('/sanggahan/{dispute}/bukti', [VerifierDisputeController::class, 'evidence'])->name('disputes.evidence');
+        Route::patch('/sanggahan/{dispute}/konfirmasi-nomor', [VerifierDisputeController::class, 'confirmOwnership'])->name('disputes.confirmOwnership');
+        Route::patch('/sanggahan/{dispute}/status', [VerifierDisputeController::class, 'updateStatus'])->name('disputes.updateStatus');
     });
 
     // admin workspace
@@ -81,5 +95,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/laporan/{id}/bukti', [AdminController::class, 'evidence'])->name('reports.evidence');
         Route::patch('/laporan/{id}/setujui', [AdminController::class, 'approve'])->name('reports.approve');
         Route::patch('/laporan/{id}/tolak', [AdminController::class, 'reject'])->name('reports.reject');
+
+        Route::get('/sanggahan', [AdminDisputeController::class, 'index'])->name('disputes.index');
+        Route::get('/sanggahan/{dispute}', [AdminDisputeController::class, 'show'])->name('disputes.show');
+        Route::get('/sanggahan/{dispute}/bukti', [AdminDisputeController::class, 'evidence'])->name('disputes.evidence');
+        Route::patch('/sanggahan/{dispute}/setujui', [AdminDisputeController::class, 'approve'])->name('disputes.approve');
+        Route::patch('/sanggahan/{dispute}/tolak', [AdminDisputeController::class, 'reject'])->name('disputes.reject');
     });
 });

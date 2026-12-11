@@ -54,9 +54,15 @@ class DisputeWorkflowTest extends TestCase
         $this->assertEquals('waiting_ownership', $dispute->status);
 
         // 3. Verifier konfirmasi kode kepemilikan & teruskan ke Admin
-        $this->actingAs($verifier)
-            ->patch(route('verifier.disputes.confirmOwnership', $dispute->id))
-            ->assertRedirect();
+        $this->withHeader('X-Webhook-Secret', config('services.whatsapp.webhook_secret'))
+            ->postJson(route('webhooks.whatsapp'), [
+                'sender'  => '6281234567890',
+                'message' => "Halo CekDulu, saya pemilik sah nomor 081234567890 ingin mengonfirmasi pengajuan klarifikasi dengan kode verifikasi: {$dispute->verification_code}",
+        ])
+        ->assertOk()
+        ->assertJson(['status' => 'verified']);
+
+        $this->assertEquals('pending', $dispute->fresh()->status);
 
         $this->actingAs($verifier)
             ->patch(route('verifier.disputes.updateStatus', $dispute->id), [

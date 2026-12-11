@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+    'official_number' => env('WHATSAPP_OFFICIAL_NUMBER'),
+    'webhook_secret'  => env('WHATSAPP_WEBHOOK_SECRET'),
+    ],
+
 ];

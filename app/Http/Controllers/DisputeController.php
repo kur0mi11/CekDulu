@@ -4,12 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\NumberDispute;
 use App\Models\Report;
-use App\Models\User;
-use App\Notifications\DisputeSubmittedNotification;
 use App\Rules\PhoneNumber;
 use App\Support\Phone;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class DisputeController extends Controller
@@ -63,13 +60,7 @@ class DisputeController extends Controller
             'status'              => 'waiting_ownership',
         ]);
 
-        $verifiers = User::whereHas('role', fn ($q) => $q->where('name', 'Verifier'))->get();
-        if ($verifiers->isNotEmpty()) {
-            Notification::send($verifiers, new DisputeSubmittedNotification($dispute));
-        }
-
-        return redirect()->route('disputes.show', $dispute)
-            ->with('success', "Kirim kode {$code} dari nomor {$normalized} ke HP operasional CekDulu dalam 30 menit.");
+        return redirect()->route('disputes.show', $dispute) ->with('success', "Sanggahan dibuat. Klik tombol WhatsApp di bawah untuk mengirim kode {$code} dalam 30 menit.");
     }
 
     public function show(NumberDispute $dispute)

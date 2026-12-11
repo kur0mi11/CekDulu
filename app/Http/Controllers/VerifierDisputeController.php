@@ -13,7 +13,7 @@ class VerifierDisputeController extends Controller
 {
     public function index()
     {
-        $disputes = NumberDispute::whereIn('status', ['waiting_ownership', 'pending'])
+        $disputes = NumberDispute::where('status', 'pending')
             ->latest()
             ->paginate(10);
 
@@ -29,29 +29,6 @@ class VerifierDisputeController extends Controller
     {
         abort_unless(Storage::disk('local')->exists($dispute->evidence_file), 404);
         return Storage::disk('local')->response($dispute->evidence_file);
-    }
-
-    public function confirmOwnership(string $id)
-    {
-        $dispute = NumberDispute::where('status', 'waiting_ownership')->findOrFail($id);
-
-        if (now()->greaterThan($dispute->code_expires_at)) {
-            $dispute->update(['status' => 'expired']);
-            $dispute->user?->notify(new DisputeStatusChangedNotification($dispute, 'expired'));
-
-            return redirect()->route('verifier.disputes.index')
-                ->with('error', 'Kode verifikasi sudah kedaluwarsa. Status diubah ke expired.');
-        }
-
-        $dispute->update([
-            'status'                => 'pending',
-            'ownership_verified_at' => now(),
-            'verifier_id'           => auth()->id(),
-        ]);
-
-        $dispute->user?->notify(new DisputeStatusChangedNotification($dispute, 'pending'));
-
-        return back()->with('success', 'Kepemilikan nomor terkonfirmasi. Lanjutkan pemeriksaan bukti.');
     }
 
     public function updateStatus(Request $request, string $id)

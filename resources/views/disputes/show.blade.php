@@ -10,16 +10,22 @@
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
 
-    @if($dispute->status === 'waiting_ownership')
-        <div class="alert alert-warning">
-            <p class="fw-semibold mb-1">Verifikasi Kepemilikan Nomor</p>
-            <p class="mb-1">
-                Kirim SMS atau WhatsApp berisi kode <strong class="fs-5">{{ $dispute->verification_code }}</strong>
-                dari nomor <strong>{{ $dispute->reported_value }}</strong> ke nomor HP operasional resmi CekDulu.
+    @if ($dispute->status === 'waiting_ownership')
+        @php
+            $waNumber = config('services.whatsapp.official_number');
+            $templateChat = "Halo CekDulu, saya pemilik sah nomor {$dispute->reported_value} ingin mengonfirmasi pengajuan klarifikasi dengan kode verifikasi: {$dispute->verification_code}";
+            $waUrl = "https://wa.me/{$waNumber}?text=" . urlencode($templateChat);
+        @endphp
+
+        <div class="alert alert-info">
+            <h6 class="fw-bold mb-2">Langkah Verifikasi Kepemilikan Nomor</h6>
+            <p class="mb-2">
+                Klik tombol di bawah dari perangkat yang menggunakan nomor <strong>{{ $dispute->reported_value }}</strong>
+                sebelum <strong>{{ $dispute->code_expires_at->format('H:i') }} WIB</strong>:
             </p>
-            <p class="small mb-0">
-                Berlaku sampai: {{ $dispute->code_expires_at->translatedFormat('d M Y H:i') }} WIB.
-            </p>
+            <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn btn-success">
+                Kirim Kode Verifikasi via WhatsApp ({{ $dispute->verification_code }})
+            </a>
         </div>
     @endif
 

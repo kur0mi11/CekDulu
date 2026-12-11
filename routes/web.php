@@ -12,6 +12,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\VerifierDisputeController;
 use App\Http\Controllers\AdminDisputeController;
+use App\Http\Controllers\WhatsAppWebhookController;
 
 // rute public
 Route::get('/', [PageController::class, 'index'])->middleware('throttle:30,1');
@@ -24,6 +25,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
 });
+
+Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'handle']) ->name('webhooks.whatsapp');
 
 // rute terautentikasi (wajib login)
 Route::middleware(['auth', 'nocache'])->group(function () {
@@ -73,7 +76,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/sanggahan', [VerifierDisputeController::class, 'index'])->name('disputes.index');
         Route::get('/sanggahan/{dispute}', [VerifierDisputeController::class, 'show'])->name('disputes.show');
         Route::get('/sanggahan/{dispute}/bukti', [VerifierDisputeController::class, 'evidence'])->name('disputes.evidence');
-        Route::patch('/sanggahan/{dispute}/konfirmasi-nomor', [VerifierDisputeController::class, 'confirmOwnership'])->name('disputes.confirmOwnership');
         Route::patch('/sanggahan/{dispute}/status', [VerifierDisputeController::class, 'updateStatus'])->name('disputes.updateStatus');
     });
 

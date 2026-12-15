@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\NumberDispute;
 use App\Models\Report;
 use App\Notifications\ReportStatusChanged;
 use Illuminate\Http\Request;
@@ -33,7 +34,34 @@ class AdminController extends Controller
             ? 'riwayat'
             : 'antrean';
 
-        return view('admin.index', compact('queue', 'history', 'activeTab'));
+        $disputeQueue = NumberDispute::with(['user', 'verifier'])
+            ->where('status', 'pending_admin_review')
+            ->oldest()
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'dispute_queue_page')
+            ->withQueryString()
+            ->fragment('sanggahan-antrean-pane');
+
+        $disputeHistory = NumberDispute::with(['user', 'verifier', 'admin'])
+            ->whereIn('status', ['approved', 'rejected'])
+            ->latest('updated_at')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'dispute_history_page')
+            ->withQueryString()
+            ->fragment('sanggahan-riwayat-pane');
+
+        $activeDisputeTab = $request->has('dispute_history_page') && ! $request->has('dispute_queue_page')
+            ? 'riwayat'
+            : 'antrean';
+
+        return view('admin.index', compact(
+            'queue',
+            'history',
+            'activeTab',
+            'disputeQueue',
+            'disputeHistory',
+            'activeDisputeTab',
+        ));
     }
 
     public function show($id)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\NumberDispute;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\ReportSubmittedNotification;
@@ -43,7 +44,34 @@ class ReportController extends Controller
             ->pluck('total', 'status')
             ->all();
 
-        return view('reports.history', compact('reports', 'status', 'counts'));
+        $disputeStatus = $request->query('dispute_status');
+
+        if (! is_string($disputeStatus) || ! array_key_exists($disputeStatus, NumberDispute::STATUS_LABELS)) {
+            $disputeStatus = null;
+        }
+
+        $disputes = NumberDispute::where('user_id', auth()->id())
+            ->when($disputeStatus, fn ($query) => $query->where('status', $disputeStatus))
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'dispute_page')
+            ->withQueryString()
+            ->fragment('riwayat-sanggahan');
+
+        $disputeCounts = NumberDispute::where('user_id', auth()->id())
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        return view('reports.history', compact(
+            'reports',
+            'status',
+            'counts',
+            'disputes',
+            'disputeStatus',
+            'disputeCounts',
+        ));
     }
 
     public function create()

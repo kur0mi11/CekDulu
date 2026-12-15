@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\NumberDispute;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
@@ -107,6 +108,9 @@ class AuthController extends Controller
         $reports = collect();
         $queue = collect();
         $stats = [];
+        $disputes = collect();
+        $disputeQueue = collect();
+        $disputeStats = [];
 
         if ($role === 'User') {
             $stats = Report::where('user_id', $user->id)
@@ -121,6 +125,18 @@ class AuthController extends Controller
                 ->orderByDesc('id')
                 ->take(5)
                 ->get();
+
+            $disputeStats = NumberDispute::where('user_id', $user->id)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
+            $disputes = NumberDispute::where('user_id', $user->id)
+                ->latest()
+                ->orderByDesc('id')
+                ->take(5)
+                ->get();
         } elseif ($role === 'Verifier') {
             $stats = [
                 'pending'       => Report::where('status', 'pending')->count(),
@@ -128,6 +144,13 @@ class AuthController extends Controller
                 'done'          => Report::where('verifier_id', $user->id)
                                         ->where('status', '!=', 'pending')
                                         ->count(),
+            ];
+
+            $disputeStats = [
+                'active' => NumberDispute::whereIn('status', ['waiting_ownership', 'pending'])->count(),
+                'done'   => NumberDispute::where('verifier_id', $user->id)
+                                ->whereNotIn('status', ['waiting_ownership', 'pending'])
+                                ->count(),
             ];
         } elseif ($role === 'Admin') {
             $stats = Report::selectRaw('status, count(*) as total')
@@ -140,9 +163,21 @@ class AuthController extends Controller
                 ->oldest()
                 ->take(5)
                 ->get();
+
+            $disputeStats = NumberDispute::selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
+            $disputeQueue = NumberDispute::with('user')
+                ->where('status', 'pending_admin_review')
+                ->oldest()
+                ->orderBy('id')
+                ->take(5)
+                ->get();
         }
 
-        return view('dashboard', compact('role', 'stats', 'reports', 'queue'));
+        return view('dashboard', compact('role', 'stats', 'reports', 'queue', 'disputes', 'disputeQueue', 'disputeStats'));
     }
 
     public function showRegistrationForm()

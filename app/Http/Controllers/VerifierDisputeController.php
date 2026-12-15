@@ -11,22 +11,57 @@ use Illuminate\Support\Facades\Storage;
 
 class VerifierDisputeController extends Controller
 {
-    public function index()
+    private const QUEUE_STATUSES = ['waiting_ownership', 'pending'];
+
+    public function index(Request $request)
     {
-        $disputes = NumberDispute::whereIn('status', ['waiting_ownership', 'pending'])
-            ->latest()
-            ->paginate(10);
-        return view('verifier.disputes.index', compact('disputes'));
+        $search = trim((string) $request->input('search', ''));
+
+        $antrean = NumberDispute::with('user')
+            ->whereIn('status', self::QUEUE_STATUSES)
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->oldest()
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'antrean_page')
+            ->withQueryString()
+            ->fragment('antrean-pane');
+
+        $riwayat = NumberDispute::with('user')
+            ->where('verifier_id', auth()->id())
+            ->whereNotIn('status', self::QUEUE_STATUSES)
+            ->when($search !== '', fn ($query) => $this->applySearch($query, $search))
+            ->latest('updated_at')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'riwayat_page')
+            ->withQueryString()
+            ->fragment('riwayat-pane');
+
+        $activeTab = $request->has('riwayat_page') && ! $request->has('antrean_page')
+            ? 'riwayat'
+            : 'antrean';
+
+        return view('verifier.disputes.index', compact('antrean', 'riwayat', 'activeTab'));
     }
 
     public function show(NumberDispute $dispute)
     {
+        $this->ensureAccessible($dispute);
+
+        $dispute->load(['user', 'verifier', 'admin']);
+
         return view('verifier.disputes.show', compact('dispute'));
     }
 
     public function evidence(NumberDispute $dispute)
     {
-        abort_unless(Storage::disk('local')->exists($dispute->evidence_file), 404);
+        $this->ensureAccessible($dispute);
+
+        abort_unless(
+            $dispute->evidence_file && Storage::disk('local')->exists($dispute->evidence_file),
+            404,
+            'File bukti tidak ditemukan di server.'
+        );
+
         return Storage::disk('local')->response($dispute->evidence_file);
     }
 
@@ -56,7 +91,7 @@ class VerifierDisputeController extends Controller
             }
         }
 
-        return redirect()->route('verifier.disputes.index')->with('success', 'Status sanggahan diperbarui.');
+        return redirect(route('verifier.index') . '#sanggahan-antrean-pane')->with('success', 'Status sanggahan diperbarui.');
     }
 
     public function confirmOwnership(string $id)
@@ -72,5 +107,25 @@ class VerifierDisputeController extends Controller
         $dispute->user?->notify(new DisputeStatusChangedNotification($dispute, 'pending'));
 
         return back()->with('success', 'Kepemilikan nomor terverifikasi. Silakan lanjutkan pemeriksaan bukti.');
+    }
+
+    private function ensureAccessible(NumberDispute $dispute): void
+    {
+        abort_unless(
+            in_array($dispute->status, self::QUEUE_STATUSES, true)
+                || (int) $dispute->verifier_id === (int) auth()->id(),
+            403,
+            'Anda tidak memiliki akses ke sanggahan ini.'
+        );
+    }
+
+    private function applySearch($query, string $search)
+    {
+        $term = '%' . mb_strtolower($search) . '%';
+
+        return $query->where(function ($inner) use ($term) {
+            $inner->whereRaw('LOWER(reported_value) LIKE ?', [$term])
+                ->orWhereHas('user', fn ($user) => $user->whereRaw('LOWER(name) LIKE ?', [$term]));
+        });
     }
 }

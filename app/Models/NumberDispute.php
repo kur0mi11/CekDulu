@@ -31,6 +31,22 @@ class NumberDispute extends Model
         'approved_at'           => 'datetime',
     ];
 
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
+    public function getStatusClassAttribute(): string
+    {
+        return match ($this->status) {
+            'waiting_ownership', 'pending' => 'bg-warning text-dark',
+            'need_revision'                => 'bg-danger',
+            'pending_admin_review'         => 'bg-info text-dark',
+            'approved'                     => 'bg-success',
+            default                        => 'bg-secondary',
+        };
+    }
+
     public function user()     { return $this->belongsTo(User::class); }
     public function verifier() { return $this->belongsTo(User::class, 'verifier_id'); }
     public function admin()    { return $this->belongsTo(User::class, 'admin_id'); }

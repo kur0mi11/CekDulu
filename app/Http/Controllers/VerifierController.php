@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\NumberDispute;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\ReportReadyForModerationNotification;
@@ -39,7 +40,40 @@ class VerifierController extends Controller
             ? 'riwayat'
             : 'antrean';
 
-        return view('verifier.index', compact('antrean', 'riwayat', 'activeTab'));
+        $disputeQueueStatuses = ['waiting_ownership', 'pending'];
+        $disputeSearch = trim((string) $request->input('dispute_search', $search));
+
+        $disputeAntrean = NumberDispute::with('user')
+            ->whereIn('status', $disputeQueueStatuses)
+            ->when($disputeSearch !== '', fn ($query) => $this->applySearch($query, $disputeSearch))
+            ->oldest()
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'dispute_antrean_page')
+            ->withQueryString()
+            ->fragment('sanggahan-antrean-pane');
+
+        $disputeRiwayat = NumberDispute::with('user')
+            ->where('verifier_id', auth()->id())
+            ->whereNotIn('status', $disputeQueueStatuses)
+            ->when($disputeSearch !== '', fn ($query) => $this->applySearch($query, $disputeSearch))
+            ->latest('updated_at')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'dispute_riwayat_page')
+            ->withQueryString()
+            ->fragment('sanggahan-riwayat-pane');
+
+        $activeDisputeTab = $request->has('dispute_riwayat_page') && ! $request->has('dispute_antrean_page')
+            ? 'riwayat'
+            : 'antrean';
+
+        return view('verifier.index', compact(
+            'antrean',
+            'riwayat',
+            'activeTab',
+            'disputeAntrean',
+            'disputeRiwayat',
+            'activeDisputeTab',
+        ));
     }
 
     public function show($id)

@@ -39,3 +39,22 @@
         @endif
     @endif
 </div>
+
+@php $totalDisputes = array_sum($disputeStats ?? []); @endphp
+@if($totalDisputes > 0)
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0">Sanggahan Terbaru</h2>
+        <a href="{{ route('reports.history') }}#riwayat-sanggahan" class="btn btn-outline-primary">Lihat Semua Sanggahan</a>
+    </div>
+
+    <div class="card shadow-sm mb-5">
+        @include('partials.my-disputes-table', ['disputes' => $disputes])
+
+        @if($totalDisputes > $disputes->count())
+            <div class="card-footer bg-white text-muted small">
+                Menampilkan {{ $disputes->count() }} dari {{ $totalDisputes }} sanggahan.
+                <a href="{{ route('reports.history') }}#riwayat-sanggahan" class="text-decoration-none">Lihat semua</a>
+            </div>
+        @endif
+    </div>
+@endif

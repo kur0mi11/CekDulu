@@ -87,7 +87,7 @@
 
                         @if($role === 'User')
                             <li class="nav-item">
-                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('reports.history') ? 'active' : '' }}" href="{{ route('reports.history') }}">Riwayat Laporan</a>
+                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('reports.history', 'disputes.*') ? 'active' : '' }}" href="{{ route('reports.history') }}">Riwayat Laporan</a>
                             </li>
                         @elseif($role === 'Verifier')
                             <li class="nav-item">
@@ -95,7 +95,7 @@
                             </li>
                         @elseif($role === 'Admin')
                             <li class="nav-item">
-                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('admin.index', 'admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.index') }}">Moderasi</a>
+                                <a class="nav-link px-3 text-nowrap {{ request()->routeIs('admin.index', 'admin.reports.*', 'admin.disputes.*') ? 'active' : '' }}" href="{{ route('admin.index') }}">Moderasi</a>
                             </li>
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle px-3 text-nowrap {{ request()->routeIs('admin.categories.*', 'admin.users.*') ? 'active' : '' }}"
